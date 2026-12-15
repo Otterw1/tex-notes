@@ -1,0 +1,28 @@
+{
+  "name": "tex-notes",
+  "version": "1.0.0",
+  "description": "Write .tex.md notes in Obsidian with LaTeX shortcuts, TikZ rendering and PDF export.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "bun esbuild.config.mjs",
+    "build": "bun esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "keywords": [
+    "obsidian",
+    "latex",
+    "tikz",
+    "snippets"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.1",
+    "@types/node": "^22.10.5",
+    "builtin-modules": "^4.0.0",
+    "esbuild": "^0.24.2",
+    "obsidian": "^1.8.7",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "tex-notes",
+  "name": "TeX Notes",
+  "version": "1.0.0",
+  "minAppVersion": "1.6.0",
+  "description": "Write .tex.md notes with LaTeX shortcuts, snippet expansion, TikZ rendering and PDF export.",
+  "author": "TeX Notes",
+  "isDesktopOnly": false
+}

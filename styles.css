@@ -1,0 +1,942 @@
+/* TeX Notes — Settings, shortcut editor, picker, help and rendered LaTeX */
+
+.tex-notes-settings {
+  padding-bottom: 3rem;
+}
+
+.tex-notes-intro {
+  color: var(--text-muted);
+  margin: 0 0 1.4rem;
+  max-width: 70ch;
+}
+
+.tex-notes-section-note {
+  color: var(--text-muted);
+  max-width: 72ch;
+  margin-top: -0.2rem;
+}
+
+/* Quick start */
+
+.tex-notes-callout {
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--interactive-accent);
+  background: var(--background-secondary);
+  border-radius: var(--radius-m);
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.8rem;
+}
+
+.tex-notes-callout-title {
+  font-weight: 650;
+  font-size: var(--font-ui-medium);
+  margin-bottom: 0.35rem;
+}
+
+.tex-notes-callout-list {
+  margin: 0.3rem 0 0.8rem 1.15rem;
+  padding: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.tex-notes-callout-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Section headers */
+
+.tex-notes-section-header {
+  margin-top: 0.6rem;
+}
+
+.tex-notes-section-header h2,
+.tex-notes-settings h2 {
+  margin-bottom: 0.2rem;
+}
+
+.tex-notes-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.tex-notes-count {
+  font-size: var(--font-ui-smaller);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* Shortcut toolbar and list */
+
+.tex-notes-snippet-toolbar {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.7rem 0 1rem;
+}
+
+.tex-notes-search-input {
+  flex: 1 1 15rem;
+  min-width: 10rem;
+}
+
+.tex-notes-snippet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.tex-notes-snippet-group {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--background-primary);
+}
+
+.tex-notes-snippet-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.8rem;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.tex-notes-snippet-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.8rem;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.tex-notes-snippet-row:first-of-type {
+  border-top: none;
+}
+
+.tex-notes-snippet-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.tex-notes-snippet-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.tex-notes-snippet-text {
+  min-width: 0;
+}
+
+.tex-notes-snippet-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-chip {
+  display: inline-block;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+  background: var(--code-background);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  padding: 0.1rem 0.45rem;
+  color: var(--text-accent);
+  white-space: nowrap;
+}
+
+.tex-notes-chip-large {
+  font-size: var(--font-ui-medium);
+  padding: 0.15rem 0.55rem;
+}
+
+.tex-notes-badges {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.15rem;
+  flex-wrap: wrap;
+}
+
+.tex-notes-badge {
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  text-transform: lowercase;
+}
+
+.tex-notes-snippet-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  opacity: 0.55;
+}
+
+.tex-notes-snippet-row:hover .tex-notes-snippet-actions {
+  opacity: 1;
+}
+
+.tex-notes-snippet-actions .clickable-icon {
+  padding: 0.2rem;
+}
+
+.tex-notes-snippet-disabled {
+  opacity: 0.42;
+}
+
+.tex-notes-switch {
+  accent-color: var(--interactive-accent);
+  margin-right: 0.25rem;
+}
+
+.tex-notes-empty {
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: 1.4rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.tex-notes-empty-title {
+  color: var(--text-normal);
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+/* Modals */
+
+.modal.tex-notes-modal {
+  width: min(760px, 92vw);
+}
+
+.tex-notes-modal-subtitle {
+  color: var(--text-muted);
+  margin-top: -0.35rem;
+}
+
+.tex-notes-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+
+@media (max-width: 620px) {
+  .tex-notes-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tex-notes-expansion-setting {
+  align-items: stretch;
+}
+
+.tex-notes-expansion-setting .setting-item-info {
+  margin-bottom: 0.4rem;
+}
+
+.tex-notes-expansion-setting .setting-item-control {
+  width: 100%;
+}
+
+.tex-notes-expansion-input {
+  width: 100%;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+  min-height: 12rem;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.tex-notes-monospace {
+  font-family: var(--font-monospace);
+}
+
+.tex-notes-syntax-help {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  padding: 0.6rem 0.75rem;
+  margin-top: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.tex-notes-syntax-title {
+  color: var(--text-normal);
+  font-weight: 600;
+  margin-bottom: 0.15rem;
+}
+
+.tex-notes-syntax-line {
+  font-family: var(--font-monospace);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.tex-notes-syntax-muted {
+  font-family: var(--font-interface);
+  margin-top: 0.3rem;
+  opacity: 0.8;
+}
+
+.tex-notes-advanced {
+  margin-top: 1rem;
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 0.6rem;
+}
+
+.tex-notes-advanced summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-preview-section {
+  margin-top: 1rem;
+}
+
+.tex-notes-preview-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.3rem;
+}
+
+.tex-notes-preview {
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  padding: 0.6rem 0.75rem;
+  min-height: 3.2rem;
+  overflow: auto;
+  background: var(--background-primary);
+}
+
+.tex-notes-preview-code {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  white-space: pre-wrap;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-preview-empty {
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-form-error {
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+  margin-top: 0.6rem;
+}
+
+.tex-notes-modal-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 1.2rem;
+}
+
+.tex-notes-delete-button {
+  margin-right: auto;
+}
+
+.tex-notes-button-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.3rem;
+}
+
+.tex-notes-button-icon svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.tex-notes-confirm-modal {
+  width: min(460px, 92vw);
+}
+
+/* Snippet picker */
+
+.suggestion-item.tex-notes-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.6rem;
+}
+
+.tex-notes-suggestion-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.tex-notes-suggestion-title {
+  font-size: var(--font-ui-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tex-notes-suggestion-meta {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.tex-notes-dot {
+  opacity: 0.5;
+}
+
+/* Help */
+
+.tex-notes-help-lead {
+  color: var(--text-muted);
+  font-size: var(--font-ui-medium);
+  margin-top: -0.3rem;
+}
+
+.tex-notes-help-section h3 {
+  margin-top: 1.3rem;
+  margin-bottom: 0.3rem;
+}
+
+.tex-notes-help-section p {
+  margin: 0.25rem 0;
+  line-height: 1.55;
+}
+
+.tex-notes-help-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.7rem 0 0.3rem;
+}
+
+.tex-notes-help-code {
+  background: var(--code-background);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  padding: 0.7rem 0.85rem;
+  overflow-x: auto;
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+}
+
+.tex-notes-help-commands {
+  margin-top: 1.2rem;
+}
+
+.tex-notes-help-commands-title {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.tex-notes-help-command {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-help-command kbd {
+  flex: 0 0 42%;
+  font-size: 0.72rem;
+  white-space: normal;
+}
+
+.tex-notes-help-command span {
+  color: var(--text-muted);
+}
+
+.tex-notes-help-footer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1.1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.tex-notes-help-footer-icon {
+  display: inline-flex;
+  color: var(--color-green);
+}
+
+.tex-notes-help-footer-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Toolchain */
+
+.tex-notes-toolchain-status {
+  margin: -0.3rem 0 1.2rem;
+}
+
+.tex-notes-toolchain-loading {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-toolchain-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.28rem 0;
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-toolchain-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  transform: translateY(-0.05rem);
+}
+
+.tex-notes-ok {
+  background: var(--color-green);
+}
+
+.tex-notes-bad {
+  background: var(--color-red);
+}
+
+.tex-notes-warn {
+  background: var(--color-yellow);
+}
+
+.tex-notes-toolchain-name {
+  font-weight: 550;
+  flex: 0 0 auto;
+}
+
+.tex-notes-toolchain-detail {
+  color: var(--text-muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Import / export and logs */
+
+.tex-notes-json {
+  width: 100%;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.tex-notes-log-message {
+  color: var(--text-muted);
+}
+
+.tex-notes-log {
+  max-height: 45vh;
+  overflow: auto;
+  background: var(--code-background);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  padding: 0.75rem;
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.tex-notes-about p {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  line-height: 1.55;
+  max-width: 70ch;
+}
+
+/* Status bar hint */
+
+.tex-notes-status {
+  cursor: pointer;
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  max-width: 42vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Rendered LaTeX in reading view */
+
+.tex-notes-rendered-heading {
+  margin: 1.4em 0 0.45em;
+  line-height: 1.25;
+  color: var(--text-normal);
+}
+
+.tex-notes-rendered-h1 {
+  font-size: 1.6em;
+  font-weight: 700;
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding-bottom: 0.18em;
+}
+
+.tex-notes-rendered-h2 {
+  font-size: 1.35em;
+  font-weight: 650;
+}
+
+.tex-notes-rendered-h3 {
+  font-size: 1.15em;
+  font-weight: 620;
+}
+
+.tex-notes-rendered-h4 {
+  font-size: 1em;
+  font-weight: 600;
+  font-style: italic;
+}
+
+.tex-notes-rendered-h5 {
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tex-notes-rendered-math {
+  display: block;
+  margin: 0.8em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Rendered LaTeX in live preview */
+
+.tex-notes-live-heading {
+  display: block;
+  margin: 0.9em 0 0.35em;
+  line-height: 1.25;
+  color: var(--text-normal);
+  font-family: var(--font-text);
+}
+
+.tex-notes-live-h1 {
+  font-size: 1.55em;
+  font-weight: 700;
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding-bottom: 0.12em;
+}
+
+.tex-notes-live-h2 {
+  font-size: 1.3em;
+  font-weight: 650;
+}
+
+.tex-notes-live-h3 {
+  font-size: 1.12em;
+  font-weight: 620;
+}
+
+.tex-notes-live-h4 {
+  font-size: 1em;
+  font-weight: 600;
+  font-style: italic;
+}
+
+.tex-notes-live-h5 {
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tex-notes-live-tikz {
+  display: flex;
+  justify-content: center;
+  margin: 0.35em 0 0.9em;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.tex-notes-live-tikz img {
+  max-width: 100%;
+  height: auto;
+}
+
+.theme-dark .tex-notes-live-tikz.tex-notes-tikz--invert img {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.tex-notes-live-tikz-error {
+  color: var(--text-error);
+  border-left: 2px solid var(--text-error);
+  padding: 0.2rem 0.6rem;
+  justify-content: flex-start;
+}
+
+.tex-notes-live-math {
+  display: block;
+  margin: 0.55em 0 0.8em;
+  padding: 0.3rem 0 0.3rem 0.75rem;
+  border-left: 2px solid var(--interactive-accent);
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--background-secondary);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+
+.tex-notes-live-inline-math {
+  display: inline;
+}
+
+.tex-notes-live-inline-math mjx-container {
+  margin: 0 0.08em;
+}
+
+.tex-notes-section-math {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tex-notes-section-math-inline {
+  display: inline;
+}
+
+.tex-notes-section-math-display {
+  display: block;
+  margin: 0.7em 0;
+  text-align: center;
+}
+
+/* TikZ */
+
+.tex-notes-tikz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 0;
+}
+
+.tex-notes-tikz-image {
+  max-width: 100%;
+  height: auto;
+}
+
+.theme-dark .tex-notes-tikz--invert .tex-notes-tikz-image {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.tex-notes-tikz-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  padding: 0.8rem 0;
+}
+
+.tex-notes-tikz-spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--background-modifier-border);
+  border-top-color: var(--interactive-accent);
+  border-radius: 50%;
+  animation: tex-notes-spin 0.9s linear infinite;
+}
+
+@keyframes tex-notes-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tex-notes-tikz-source,
+.tex-notes-tikz-log {
+  width: 100%;
+  font-size: var(--font-ui-smaller);
+}
+
+.tex-notes-tikz-source summary,
+.tex-notes-tikz-log summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 0.2rem 0;
+}
+
+.tex-notes-tikz-source pre,
+.tex-notes-tikz-log pre,
+.tex-notes-tikz-source-code {
+  max-height: 20rem;
+  overflow: auto;
+  width: 100%;
+  text-align: left;
+  background: var(--code-background);
+  border-radius: var(--radius-s);
+  padding: 0.6rem 0.75rem;
+  font-size: var(--font-ui-smaller);
+}
+
+.tex-notes-tikz-error {
+  width: 100%;
+  border: 1px solid var(--text-error);
+  border-radius: var(--radius-m);
+  padding: 0.75rem 0.9rem;
+  background: var(--background-secondary);
+}
+
+.tex-notes-tikz-error-title {
+  font-weight: 650;
+  color: var(--text-error);
+  margin-bottom: 0.25rem;
+}
+
+.tex-notes-tikz-error p {
+  margin: 0.25rem 0;
+  font-size: var(--font-ui-small);
+}
+
+.tex-notes-tikz-hint {
+  color: var(--text-muted);
+}
+
+.tex-notes-tikz-disabled {
+  width: 100%;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  text-align: center;
+  padding: 0.35rem 0;
+}
+
+/* Theorem-like LaTeX environments */
+
+.tex-notes-theorem {
+  margin: 1.1em 0;
+  padding: 0.7em 0.9em;
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--interactive-accent);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.tex-notes-theorem-header {
+  font-weight: 650;
+  margin-bottom: 0.35em;
+}
+
+.tex-notes-theorem-title {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.tex-notes-theorem-body > :first-child {
+  margin-top: 0;
+}
+
+.tex-notes-theorem-body > :last-child {
+  margin-bottom: 0;
+}
+
+.tex-notes-theorem-body p {
+  margin: 0.35em 0;
+}
+
+.tex-notes-theorem-theorem .tex-notes-theorem-body,
+.tex-notes-theorem-lemma .tex-notes-theorem-body,
+.tex-notes-theorem-corollary .tex-notes-theorem-body,
+.tex-notes-theorem-definition .tex-notes-theorem-body,
+.tex-notes-theorem-example .tex-notes-theorem-body {
+  font-style: italic;
+}
+
+.tex-notes-theorem-math {
+  margin: 0.45em 0;
+  overflow-x: auto;
+}
+
+.tex-notes-theorem-tail {
+  margin: 1.1em 0;
+}
+
+.tex-notes-theorem-continuation {
+  display: none;
+}
+
+.tex-notes-theorem-proof .tex-notes-theorem-header {
+  font-style: italic;
+}
+
+.tex-notes-theorem-proof .tex-notes-theorem-body::after {
+  content: "∎";
+  float: right;
+  margin-left: 0.5em;
+}
+
+.tex-notes-theorem-abstract {
+  border-right: none;
+  border-left: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.9em 1.4em;
+}
+
+.tex-notes-theorem-abstract .tex-notes-theorem-header {
+  text-align: center;
+  font-weight: 500;
+  font-size: var(--font-ui-small);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tex-notes-theorem-abstract .tex-notes-theorem-title {
+  text-transform: none;
+}
+
+
+@media (max-width: 620px) {
+  .tex-notes-snippet-main {
+    align-items: flex-start;
+  }
+
+  .tex-notes-snippet-name {
+    white-space: normal;
+  }
+
+  .tex-notes-help-command {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .tex-notes-help-command kbd {
+    flex: none;
+  }
+}
