@@ -51,11 +51,25 @@ Reading view reads inline `§…§` from the note source, matching live preview 
 
 A top-level `§§` block that is its own paragraph is read from the note source too, so row breaks (`\\`) survive.
 
+### Smoke test
+
+Paste this line into a Markdown note:
+
+```markdown
+Inline §\{x \mid x > 0\}§, split §a*b*c§, and [site](https://example.com/§bad§) with §good\,x§.
+```
+
+Check the same note in all three places:
+
+- **Reading view:** the escapes show `{x | x > 0}` and `good x` (with the thin space from `\,`); `a*b*c` is one formula; the URL's `§bad§` is not math; the link text stays `site`.
+- **Live preview:** with the cursor off the line, it shows the same results; the link target stays `https://example.com/§bad§`.
+- **PDF export:** the `.tex` keeps the escapes, renders `a*b*c` as one formula, leaves the URL range out of math, and the PDF shows the same formulas and link text.
+
 ### Failure behaviour
 
 If MathJax cannot render a range, TeX Notes shows the source instead of deleting the text; reading view also keeps the delimiters. A broken formula stays visible and editable.
 
-See [`examples/section-math.md`](../../examples/section-math.md) for a note that checks inline, multiline, escaped and exported section-sign math.
+See [`examples/section-math.md`](../../examples/section-math.md) for a note that checks inline, multiline, escaped, Markdown-split and link-URL section-sign math, and export.
 
 ## LaTeX section commands
 

@@ -96,6 +96,22 @@ test("builds section-sign inline and display math decorations in Markdown", () =
   expect(buildLivePreviewDecorations(state, plugin).size).toBe(2);
 });
 
+test("does not decorate section math inside link URLs", () => {
+  const doc = "[site](https://example.com/§bad§) and §good\\,x§\n";
+  const state = makeState(doc, "note.md");
+  const plugin = {
+    settings: { livePreviewLatex: true, renderTikz: false, invertTikzInDarkMode: false },
+    renderer: {},
+  } as never;
+
+  const ranges: Array<[number, number]> = [];
+  buildLivePreviewDecorations(state, plugin).between(0, doc.length, (from, to) => {
+    ranges.push([from, to]);
+  });
+  const start = doc.indexOf("§good\\,x§");
+  expect(ranges).toEqual([[start, start + "§good\\,x§".length]]);
+});
+
 test("a section sign in inline code does not hide later section math", () => {
   const doc = "`§` and §x§\n";
   const state = makeState(doc, "note.md");

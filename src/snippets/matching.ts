@@ -214,6 +214,23 @@ export function maskInlineCode(text: string): string {
     .join("\n");
 }
 
+const MARKDOWN_LINK_DESTINATION = /(!?\[[^\]]*\]\()([^)\s]+)(?=(?:\s+"[^"]*")?\))/g;
+
+/** Replace the URL part of inline Markdown links and images. */
+export function replaceMarkdownLinkDestinations(
+  text: string,
+  replace: (destination: string) => string
+): string {
+  return text.replace(MARKDOWN_LINK_DESTINATION, (_match, prefix: string, destination: string) =>
+    `${prefix}${replace(destination)}`
+  );
+}
+
+/** Blank out inline Markdown link and image destinations, keeping offsets. */
+export function maskMarkdownLinkDestinations(text: string): string {
+  return replaceMarkdownLinkDestinations(text, (destination) => " ".repeat(destination.length));
+}
+
 /**
  * Detect whether `pos` is inside math, text or a code block.
  *

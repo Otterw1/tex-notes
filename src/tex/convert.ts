@@ -13,6 +13,7 @@ export interface InlineToLatexOptions {
 
 import { findDisplayDelimiter, replaceSectionMath } from "../sectionMath";
 import { THEOREM_ENVIRONMENT_NAMES } from "../render/environments";
+import { replaceMarkdownLinkDestinations } from "../snippets/matching";
 
 export interface LatexDocumentOptions extends InlineToLatexOptions {
   documentClass?: string;
@@ -74,6 +75,7 @@ export function escapeLatexText(text: string): string {
 function escapeUrl(url: string): string {
   return url
     .replace(/\\/g, "/")
+    .replace(/§/g, "%C2%A7")
     .replace(/%/g, "\\%")
     .replace(/#/g, "\\#")
     .replace(/&/g, "\\&")
@@ -125,9 +127,20 @@ export function inlineToLatex(input: string, options: InlineToLatexOptions = {})
     (match) => keep(match)
   );
 
+  // A link destination is a URL, not prose. Protect it from section-math
+  // conversion so § delimiters in an address cannot pair or become math.
+  const destinations: string[] = [];
+  text = replaceMarkdownLinkDestinations(text, (destination) => {
+    const token = `\u0001${destinations.length}\u0001`;
+    destinations.push(destination);
+    return token;
+  });
+
   text = replaceSectionMath(text, (range) =>
     keep(range.display ? "$$" + range.source + "$$" : "$" + range.source + "$")
   );
+
+  text = text.replace(/\u0001(\d+)\u0001/g, (_match, index: string) => destinations[Number(index)] ?? "");
 
   // An escaped section sign is literal prose, not a delimiter.
   text = text.replace(/\\§/g, "§");

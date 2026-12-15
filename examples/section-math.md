@@ -13,6 +13,13 @@ The identity §e^{i\pi} + 1 = 0§ holds, and §\frac{a+b}{2}§ is the midpoint o
 Escapes inside inline math stay intact in every view: §\{x \mid x > 0\}§ and
 §a\,b§ must show the same formula in reading view, live preview and the PDF.
 
+## Smoke test
+
+This line checks inline escapes, a Markdown-split formula, a link URL containing
+a section-sign range, and a formula after it:
+
+Inline §\{x \mid x > 0\}§, split §a*b*c§, and [site](https://example.com/§bad§) with §good\,x§.
+
 ## Multiline display
 
 §§

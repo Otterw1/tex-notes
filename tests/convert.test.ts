@@ -93,6 +93,13 @@ describe("inline conversion", () => {
     expect(inlineToLatex("`a_b`")).toBe("\\texttt{a\\_b}");
   });
 
+  test("keeps section signs in link URLs out of section math", () => {
+    expect(inlineToLatex("[site](https://example.com/§bad§) and §good\\,x§.")).toBe(
+      "\\href{https://example.com/\\%C2\\%A7bad\\%C2\\%A7}{site} and $good\\,x$."
+    );
+    expect(inlineToLatex("[§x§](https://example.com/a_b)")).toBe("\\href{https://example.com/a\\_b}{$x$}");
+  });
+
   test("escapes lone special characters", () => {
     expect(escapeLatexText("a & b % c # d")).toBe("a \\& b \\% c \\# d");
   });

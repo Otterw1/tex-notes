@@ -1,5 +1,5 @@
 import { finishRenderMath, renderMath } from "obsidian";
-import { maskCodeFences, maskInlineCode } from "../snippets/matching";
+import { maskCodeFences, maskInlineCode, maskMarkdownLinkDestinations } from "../snippets/matching";
 import { findSectionMath, sectionMathLiteral, sectionMathSource, type SectionMathRange } from "../sectionMath";
 
 const MATH_TOKEN = /(?<!\\)\$\$[\s\S]+?(?<!\\)\$\$|(?<!\\)\$[^$\n]+?(?<!\\)\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g;
@@ -107,7 +107,9 @@ export function maskDollarMath(text: string): string {
  * dollar math are blanked first so their section signs cannot pair.
  */
 export function findVisibleSectionMath(text: string): SectionMathRange[] {
-  const masked = maskDollarMath(maskInlineCode(maskCodeFences(text)));
+  const masked = maskDollarMath(
+    maskMarkdownLinkDestinations(maskInlineCode(maskCodeFences(text)))
+  );
   return findSectionMath(masked).map((range) => ({ ...range, source: sectionMathSource(text, range) }));
 }
 

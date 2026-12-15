@@ -60,4 +60,4 @@ The plugin runs entirely on your computer. It makes no network requests and star
 The repository ships two notes for checking behaviour in a real vault:
 
 - [`examples/theorem-environments.tex.md`](../examples/theorem-environments.tex.md) exercises theorem, proof, definition and abstract blocks, numbering across them, a multi-paragraph proof and display math inside a theorem.
-- [`examples/section-math.md`](../examples/section-math.md) exercises inline, multiline, escaped and exported section-sign math.
+- [`examples/section-math.md`](../examples/section-math.md) exercises inline, multiline, escaped, Markdown-split and link-URL section-sign math, and export.
