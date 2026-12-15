@@ -15,7 +15,7 @@ import {
   type PositionedTheoremBlock,
 } from "./environments";
 import { createTheoremElement } from "./theorem";
-import { findLinkDisplayTextRanges } from "../snippets/matching";
+import { findLinkDisplayTextRanges, findMarkdownAutolinkTargets } from "../snippets/matching";
 import { headingLevel, sectionTitleTail, SECTION_OPEN, SECTION_PATTERN } from "./latexBlocks";
 import {
   findSectionMath,
@@ -344,7 +344,7 @@ function processEscapedSectionSigns(root: HTMLElement): void {
 
 interface BlockTextRun {
   block: HTMLElement;
-  segments: Array<{ node: Text; start: number; end: number; inAnchor: boolean }>;
+  segments: Array<{ node: Text; start: number; end: number; anchor: HTMLElement | null }>;
   text: string;
 }
 
@@ -383,11 +383,11 @@ function nearestBlock(node: Text, root: HTMLElement): HTMLElement {
   return root;
 }
 
-function isInsideAnchor(node: Text, root: HTMLElement): boolean {
+function enclosingAnchor(node: Text, root: HTMLElement): HTMLElement | null {
   for (let parent = node.parentElement; parent && parent !== root; parent = parent.parentElement) {
-    if (parent.tagName === "A") return true;
+    if (parent.tagName === "A") return parent;
   }
-  return false;
+  return null;
 }
 
 function collectBlockTextRuns(root: HTMLElement): BlockTextRun[] {
@@ -407,7 +407,7 @@ function collectBlockTextRuns(root: HTMLElement): BlockTextRun[] {
       node,
       start,
       end: current.text.length,
-      inAnchor: isInsideAnchor(node, root),
+      anchor: enclosingAnchor(node, root),
     });
   }
 
@@ -445,13 +445,15 @@ interface RenderedSectionMath {
   run: BlockTextRun;
   range: SectionMathRange;
   inAnchor: boolean;
+  anchorText: string | null;
   source: string | null;
 }
 
-function rangeIsInAnchor(run: BlockTextRun, range: SectionMathRange): boolean {
-  return run.segments.some(
-    (segment) => segment.inAnchor && segment.start < range.to && segment.end > range.from
-  );
+function rangeAnchor(run: BlockTextRun, range: SectionMathRange): HTMLElement | null {
+  for (const segment of run.segments) {
+    if (segment.anchor && segment.start < range.to && segment.end > range.from) return segment.anchor;
+  }
+  return null;
 }
 
 function sameMath(candidate: SectionMathRange, rendered: SectionMathRange): boolean {
@@ -476,28 +478,50 @@ function assignSourceRanges(
 ): void {
   if (!rendered.length || !sourceRanges.length) return;
   const displayRanges = findLinkDisplayTextRanges(sourceText);
+  const autolinkTargets = new Set(
+    findMarkdownAutolinkTargets(sourceText).map((target) => normalizeMathWithEntities(target))
+  );
   let searchStart = 0;
 
   for (const candidate of sourceRanges) {
-    const inLinkDisplay = displayRanges.some(
-      (display) => candidate.from >= display.from && candidate.to <= display.to
+    const display = displayRanges.find(
+      (range) => candidate.from >= range.from && candidate.to <= range.to
     );
+    const displayText = display ? sourceText.slice(display.from, display.to) : null;
 
-    // Source math in a link label or wiki alias belongs inside an anchor. Normal
-    // prose math never does, so it cannot consume a wiki-link target's rendered
-    // text, even when both contain the same formula.
-    const findMatch = (requireAnchor: boolean): number => {
+    // Source math in a link label or wiki alias belongs inside that label's
+    // anchor. Match its full visible text so it cannot consume an autolink or
+    // wiki target anchor that happens to contain the same formula.
+    const findMatch = (
+      requireAnchor: boolean,
+      anchorText?: string,
+      skipAutolinkTargets = false
+    ): number => {
       for (let index = searchStart; index < rendered.length; index += 1) {
         const item = rendered[index];
         if (item.inAnchor !== requireAnchor) continue;
+        if (
+          anchorText !== undefined &&
+          normalizeMathWithEntities(item.anchorText ?? "") !== normalizeMathWithEntities(anchorText)
+        ) {
+          continue;
+        }
+        if (
+          skipAutolinkTargets &&
+          item.inAnchor &&
+          autolinkTargets.has(normalizeMathWithEntities(item.anchorText ?? ""))
+        ) {
+          continue;
+        }
         if (sameMath(candidate, item.range)) return index;
       }
       return -1;
     };
 
     let matchIndex = -1;
-    if (inLinkDisplay) {
-      matchIndex = findMatch(true);
+    if (displayText !== null) {
+      matchIndex = findMatch(true, displayText);
+      if (matchIndex === -1) matchIndex = findMatch(true, undefined, true);
       if (matchIndex === -1) matchIndex = findMatch(false);
     } else {
       matchIndex = findMatch(false);
@@ -581,10 +605,12 @@ function processSectionMathText(
   const rendered: RenderedSectionMath[] = [];
   for (const run of runs) {
     for (const range of findSectionMath(run.text)) {
+      const anchor = rangeAnchor(run, range);
       rendered.push({
         run,
         range,
-        inAnchor: rangeIsInAnchor(run, range),
+        inAnchor: anchor !== null,
+        anchorText: anchor?.textContent ?? null,
         source: null,
       });
     }

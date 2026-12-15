@@ -215,42 +215,86 @@ export function maskInlineCode(text: string): string {
 }
 
 export const INLINE_LINK_DESTINATION_SOURCE = String.raw`(?:[^\s()]|\([^\s()]*\))+`;
-const MARKDOWN_LINK_DESTINATION = new RegExp(
-  String.raw`(!?\[[^\]]*\]\()(${INLINE_LINK_DESTINATION_SOURCE})(?=(?:\s+"[^"]*")?\))`,
-  "g"
-);
-const REFERENCE_DEFINITION_DESTINATION = new RegExp(
-  String.raw`^((?:(?:[ \t]*>[ \t]?)|(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+))*(?: {0,3})\[[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?)(?:<([^>\n]*)>|([^\s\n]+))`,
+const MARKDOWN_LINK_DESTINATION_SOURCE = String.raw`(!?\[[^\]\n]*\]\()(${INLINE_LINK_DESTINATION_SOURCE})(?=(?:\s+"[^"]*")?\))`;
+const REFERENCE_DEFINITION_SOURCE = String.raw`((?:(?:[ \t]*>[ \t]?)|(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+))*(?: {0,3})\[[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?)(?:<([^>\n]*)>|([^\s\n]+))`;
+const REFERENCE_STYLE_LINK_SOURCE = String.raw`!?\[[^\]\n]+\]\[[^\]\n]*\]`;
+const WIKI_LINK_SOURCE = String.raw`(!?\[\[)([^\]|\n]+)(\|[^\]\n]*)?(\]\])`;
+const AUTOLINK_DESTINATION_SOURCE = String.raw`[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*`;
+const AUTOLINK_SOURCE = String.raw`<(${AUTOLINK_DESTINATION_SOURCE})>`;
+const MARKDOWN_LINK_SYNTAX = new RegExp(
+  String.raw`(?:^${REFERENCE_DEFINITION_SOURCE}|${MARKDOWN_LINK_DESTINATION_SOURCE}|${REFERENCE_STYLE_LINK_SOURCE}|${WIKI_LINK_SOURCE}|${AUTOLINK_SOURCE})`,
   "gm"
 );
-const WIKI_LINK_TARGET = /(!?\[\[)([^\]|\n]+)(?=\||\]\])/g;
+
+type DestinationReplace = (destination: string) => string;
 
 /**
- * Replace link targets: inline Markdown destinations, reference definitions and
- * Obsidian wiki-link targets, including embeds. Wiki-link aliases are left
- * intact because they are visible text, not targets.
+ * Replace link destinations in one scan, so autolinks inside visible labels and
+ * wiki aliases are not treated as link targets.
  */
-export function replaceMarkdownLinkDestinations(
+function replaceMarkdownSyntax(
   text: string,
-  replace: (destination: string) => string
+  replaceDestination: DestinationReplace,
+  replaceAutolink?: DestinationReplace
 ): string {
-  const withInlineDestinations = text.replace(
-    MARKDOWN_LINK_DESTINATION,
-    (_match, prefix: string, destination: string) => `${prefix}${replace(destination)}`
-  );
-
-  const withReferenceDestinations = withInlineDestinations.replace(
-    REFERENCE_DEFINITION_DESTINATION,
-    (_match, prefix: string, angleDestination?: string, plainDestination?: string) => {
-      if (angleDestination !== undefined) return `${prefix}<${replace(angleDestination)}>`;
-      return `${prefix}${replace(plainDestination ?? "")}`;
+  return text.replace(
+    MARKDOWN_LINK_SYNTAX,
+    (
+      match: string,
+      referencePrefix: string | undefined,
+      angleDestination: string | undefined,
+      plainDestination: string | undefined,
+      inlinePrefix: string | undefined,
+      inlineDestination: string | undefined,
+      wikiPrefix: string | undefined,
+      wikiTarget: string | undefined,
+      wikiAlias: string | undefined,
+      wikiClose: string | undefined,
+      autolinkDestination: string | undefined
+    ): string => {
+      if (referencePrefix !== undefined) {
+        if (angleDestination !== undefined) return `${referencePrefix}<${replaceDestination(angleDestination)}>`;
+        return `${referencePrefix}${replaceDestination(plainDestination ?? "")}`;
+      }
+      if (inlinePrefix !== undefined && inlineDestination !== undefined) {
+        return `${inlinePrefix}${replaceDestination(inlineDestination)}`;
+      }
+      if (wikiPrefix !== undefined && wikiTarget !== undefined && wikiClose !== undefined) {
+        return `${wikiPrefix}${replaceDestination(wikiTarget)}${wikiAlias ?? ""}${wikiClose}`;
+      }
+      if (autolinkDestination !== undefined) {
+        return replaceAutolink
+          ? replaceAutolink(autolinkDestination)
+          : `<${replaceDestination(autolinkDestination)}>`;
+      }
+      return match;
     }
   );
+}
 
-  return withReferenceDestinations.replace(
-    WIKI_LINK_TARGET,
-    (_match, prefix: string, target: string) => `${prefix}${replace(target)}`
-  );
+/** Replace standalone Markdown autolinks, skipping labels, aliases and definitions. */
+export function replaceMarkdownAutolinks(text: string, replace: DestinationReplace): string {
+  return replaceMarkdownSyntax(text, (destination) => destination, replace);
+}
+
+/** Standalone Markdown autolink URLs outside labels, aliases and definitions. */
+export function findMarkdownAutolinkTargets(text: string): string[] {
+  const targets: string[] = [];
+  replaceMarkdownAutolinks(text, (destination) => {
+    targets.push(destination);
+    return destination;
+  });
+  return targets;
+}
+
+/**
+ * Replace link targets: inline Markdown destinations, reference definitions,
+ * Obsidian wiki-link targets (including embeds) and Markdown autolinks.
+ * Wiki-link aliases and link labels are left intact because they are visible
+ * text, not targets.
+ */
+export function replaceMarkdownLinkDestinations(text: string, replace: DestinationReplace): string {
+  return replaceMarkdownSyntax(text, replace);
 }
 
 /** Blank out link targets, keeping every offset. */

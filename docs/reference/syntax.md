@@ -39,7 +39,7 @@ Rules:
 - `\§` is an escaped literal section sign. Reading view and export show `§`; live preview leaves `\§` as typed so the escape stays visible while editing.
 - Inside a formula, `\S` is LaTeX's own section sign; it is unrelated to the delimiter.
 - Code fences and inline code are ignored.
-- Link targets are ignored: inline destinations, reference definitions (`[ref]: https://example.com/§bad§`) and Obsidian wiki-link targets (`[[Note §bad§]]`) never become math. Link text and wiki-link aliases still render section-sign math.
+- Link targets are ignored: inline destinations, reference definitions (`[ref]: https://example.com/§bad§`), Markdown autolinks (`<https://example.com/§bad§>`) and Obsidian wiki-link targets (`[[Note §bad§]]`) never become math. Link text and wiki-link aliases still render section-sign math.
 - Existing `$…$`, `$$…$$`, `\(…\)` and `\[…\]` math is protected during scanning, so a `§` inside dollar math cannot pair with a real delimiter.
 
 ### Blank lines and paragraphs

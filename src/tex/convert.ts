@@ -15,6 +15,7 @@ import { findDisplayDelimiter, replaceSectionMath, type SectionMathRange } from 
 import { THEOREM_ENVIRONMENT_NAMES } from "../render/environments";
 import {
   INLINE_LINK_DESTINATION_SOURCE,
+  replaceMarkdownAutolinks,
   replaceMarkdownLinkDestinations,
 } from "../snippets/matching";
 
@@ -174,6 +175,10 @@ export function inlineToLatex(input: string, options: InlineToLatexOptions = {})
 
   text = text.replace(INLINE_LINK, (_match, label: string, url: string) =>
     keep(`\\href{${escapeUrl(url)}}{${escapeLatexText(label)}}`)
+  );
+
+  text = replaceMarkdownAutolinks(text, (url) =>
+    keep(`\\href{${escapeUrl(url)}}{${escapeLatexText(url)}}`)
   );
 
   text = text.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_match, target: string, alias?: string) => {

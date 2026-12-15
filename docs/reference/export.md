@@ -107,6 +107,7 @@ Raw commands recognised at the start of a line: `\part`, `\chapter`, `\section`,
 | `*italic*` | `\emph{…}` | A leading `*` must not be part of `**` |
 | `` `code` `` | `\texttt{…}` | LaTeX special characters are escaped |
 | `[label](url)` | `\href{url}{label}` | URL and label escaped |
+| `<https://…>` | `\href{https://…}{https://…}` | Markdown autolink; URL and label escaped |
 | `[[Note]]` | `Note` | Alias is used when present |
 | `![[image.png]]` | `\includegraphics[width=0.8\linewidth]{…}` | Vault path resolved to an absolute path |
 | `![alt](image.png)` | `\includegraphics[width=0.8\linewidth]{…}` | Same as above |

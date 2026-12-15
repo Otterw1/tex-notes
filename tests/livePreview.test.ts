@@ -138,6 +138,43 @@ test("does not decorate section math in reference definitions or wiki-link targe
   expect(ranges).toEqual([[start, start + needle.length]]);
 });
 
+test("does not decorate section math in Markdown autolinks", () => {
+  const doc = "See <https://example.com/§bad§> and <https://example.com/§§worse§§>, then §good\\,x§.\n";
+  const state = makeState(doc, "note.md");
+  const plugin = {
+    settings: { livePreviewLatex: true, renderTikz: false, invertTikzInDarkMode: false },
+    renderer: {},
+  } as never;
+
+  const ranges: Array<[number, number]> = [];
+  buildLivePreviewDecorations(state, plugin).between(0, doc.length, (from, to) => {
+    ranges.push([from, to]);
+  });
+  const needle = "§good\\,x§";
+  const start = doc.indexOf(needle);
+  expect(ranges).toEqual([[start, start + needle.length]]);
+});
+
+test("still decorates section math inside link labels and wiki aliases with autolink-like text", () => {
+  const doc = "[<https://example.com/§label§>](https://example.com) and [[Note|<https://example.com/§alias§>]]\n";
+  const state = makeState(doc, "note.md");
+  const plugin = {
+    settings: { livePreviewLatex: true, renderTikz: false, invertTikzInDarkMode: false },
+    renderer: {},
+  } as never;
+
+  const ranges: Array<[number, number]> = [];
+  buildLivePreviewDecorations(state, plugin).between(0, doc.length, (from, to) => {
+    ranges.push([from, to]);
+  });
+  const labelStart = doc.indexOf("§label§");
+  const aliasStart = doc.indexOf("§alias§");
+  expect(ranges).toEqual([
+    [labelStart, labelStart + "§label§".length],
+    [aliasStart, aliasStart + "§alias§".length],
+  ]);
+});
+
 test("renders section math in mixed text without treating link targets as math", () => {
   mathFinishes = 0;
   const children: unknown[] = [];
@@ -146,8 +183,11 @@ test("renders section math in mixed text without treating link targets as math",
     append: (child: unknown) => children.push(child),
   };
 
-  renderMixedText(parent as never, "[site][ref], [[Note §bad§]], and §good\\,x§");
-  expect(children).toEqual(["[site][ref], [[Note §bad§]], and ", {}]);
+  renderMixedText(
+    parent as never,
+    "<https://example.com/§bad§>, [site][ref], [[Note §bad§]], and §good\\,x§"
+  );
+  expect(children).toEqual(["<https://example.com/§bad§>, [site][ref], [[Note §bad§]], and ", {}]);
   expect(mathFinishes).toBe(1);
 });
 

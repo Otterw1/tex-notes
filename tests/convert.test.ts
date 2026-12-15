@@ -103,6 +103,29 @@ describe("inline conversion", () => {
     expect(inlineToLatex("[§x§](https://example.com/a_b)")).toBe("\\href{https://example.com/a\\_b}{$x$}");
   });
 
+  test("keeps section signs in Markdown autolinks out of section math", () => {
+    expect(inlineToLatex("<https://example.com/§bad§> and §good\\,x§.")).toBe(
+      "\\href{https://example.com/\\%C2\\%A7bad\\%C2\\%A7}{https://example.com/§bad§} and $good\\,x$."
+    );
+    expect(inlineToLatex("<https://example.com/§§bad§§> and §good§.")).toBe(
+      "\\href{https://example.com/\\%C2\\%A7\\%C2\\%A7bad\\%C2\\%A7\\%C2\\%A7}{https://example.com/§§bad§§} and $good$."
+    );
+    const tex = markdownToLatex("<https://example.com/§bad§> and §good\\,x§.\n");
+    expect(tex).toContain(
+      "\\href{https://example.com/\\%C2\\%A7bad\\%C2\\%A7}{https://example.com/§bad§} and $good\\,x$."
+    );
+    expect(tex).not.toContain("$bad$");
+  });
+
+  test("still renders section math inside labels that contain autolink-like text", () => {
+    expect(inlineToLatex("[[Note|<https://example.com/§alias§>]] and §good§.")).toBe(
+      "<https://example.com/$alias$> and $good$."
+    );
+    expect(inlineToLatex("[<https://example.com/§label§>](https://example.com)")).toBe(
+      "\\href{https://example.com}{<https://example.com/$label$>}"
+    );
+  });
+
   test("keeps reference-style link destinations out of section math", () => {
     expect(inlineToLatex("[site][ref] and §good\\,x§.\n\n[ref]: https://example.com/§bad§")).toBe(
       "[site][ref] and $good\\,x$.\n\n[ref]: https://example.com/§bad§"
@@ -139,10 +162,11 @@ describe("inline conversion", () => {
 
   test("keeps link targets out of section math in theorem export", () => {
     const tex = markdownToLatex(
-      "\\begin{theorem}\nSee [[Note §bad§]] and §good\\,x§.\n\n[ref]: https://example.com/§bad§\n\\end{theorem}\n"
+      "\\begin{theorem}\nSee <https://example.com/§auto§>, [[Note §bad§]] and §good\\,x§.\n\n[ref]: https://example.com/§bad§\n\\end{theorem}\n"
     );
-    expect(tex).toContain("See [[Note §bad§]] and $good\\,x$.");
+    expect(tex).toContain("See <https://example.com/§auto§>, [[Note §bad§]] and $good\\,x$.");
     expect(tex).toContain("[ref]: https://example.com/§bad§");
+    expect(tex).not.toContain("$auto$");
     expect(tex).not.toContain("$bad$");
   });
 

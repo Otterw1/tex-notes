@@ -354,13 +354,88 @@ test("keeps wiki-link targets out of reading-view section math", () => {
   expect(mathCalls).toEqual([{ source: "good\\,x", display: false }]);
 });
 
+test("keeps Markdown autolink targets out of reading-view section math", () => {
+  const note = "<https://example.com/§x§> and §x§ and <https://example.com/§bad§>.";
+  const root = element();
+  const p = element();
+  const duplicate = document.createElement("a");
+  duplicate.textContent = "https://example.com/§x§";
+  const literal = document.createElement("a");
+  literal.textContent = "https://example.com/§bad§";
+  p.appendChild(duplicate);
+  p.appendChild(document.createTextNode(" and §x§ and "));
+  p.appendChild(literal);
+  p.appendChild(document.createTextNode("."));
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-autolink.md",
+    getSectionInfo: () => ({ text: note, lineStart: 0, lineEnd: 0 }),
+  } as never);
+
+  expect(root.textContent).toBe(
+    "https://example.com/§x§ and [math:x] and https://example.com/§bad§."
+  );
+  expect(duplicate.textContent).toBe("https://example.com/§x§");
+  expect(literal.textContent).toBe("https://example.com/§bad§");
+  expect(mathCalls).toEqual([{ source: "x", display: false }]);
+});
+
+test("matches a link-label formula to its label, not a duplicate autolink target", () => {
+  const note = "<https://example.com/§x§> and [§x§](https://example.com).";
+  const root = element();
+  const p = element();
+  const autolink = document.createElement("a");
+  autolink.textContent = "https://example.com/§x§";
+  const label = document.createElement("a");
+  label.textContent = "§x§";
+  p.appendChild(autolink);
+  p.appendChild(document.createTextNode(" and "));
+  p.appendChild(label);
+  p.appendChild(document.createTextNode("."));
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-autolink-collision.md",
+    getSectionInfo: () => ({ text: note, lineStart: 0, lineEnd: 0 }),
+  } as never);
+
+  expect(root.textContent).toBe("https://example.com/§x§ and [math:x].");
+  expect(autolink.textContent).toBe("https://example.com/§x§");
+  expect(label.textContent).toBe("[math:x]");
+  expect(mathCalls).toEqual([{ source: "x", display: false }]);
+});
+
+test("renders section math inside a link label that looks like an autolink", () => {
+  const note = "[<https://example.com/§label§>](https://example.com)";
+  const root = element();
+  const p = element();
+  const link = document.createElement("a");
+  link.textContent = "<https://example.com/§label§>";
+  p.appendChild(link);
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-autolink-label.md",
+    getSectionInfo: () => ({ text: note, lineStart: 0, lineEnd: 0 }),
+  } as never);
+
+  expect(root.textContent).toBe("<https://example.com/[math:label]>");
+  expect(link.textContent).toBe("<https://example.com/[math:label]>");
+  expect(mathCalls).toEqual([{ source: "label", display: false }]);
+});
+
 test("keeps link targets out of theorem-body section math", () => {
   mathCalls.length = 0;
   const block = findSoleTheoremBlock(
-    "\\begin{theorem}\nSee [site][ref] and [[Note §bad§|alias]], then §good\\,x§.\n\n[ref]: https://example.com/§bad§\n\\end{theorem}"
+    "\\begin{theorem}\nSee <https://example.com/§auto§>, [site][ref] and [[Note §bad§|alias]], then §good\\,x§.\n\n[ref]: https://example.com/§bad§\n\\end{theorem}"
   )!;
   const rendered = createTheoremElement(block, 1);
 
+  expect(rendered.textContent).toContain("<https://example.com/§auto§>");
   expect(rendered.textContent).toContain("[site][ref]");
   expect(rendered.textContent).toContain("[[Note §bad§|alias]]");
   expect(rendered.textContent).toContain("[ref]: https://example.com/§bad§");
@@ -383,6 +458,24 @@ test("does not render wiki-link targets without section info", () => {
   } as never);
 
   expect(root.textContent).toBe("Note §bad§");
+  expect(mathCalls).toEqual([]);
+});
+
+test("does not render Markdown autolinks without section info", () => {
+  const root = element();
+  const p = element();
+  const link = document.createElement("a");
+  link.textContent = "https://example.com/§bad§";
+  p.appendChild(link);
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-fallback-autolink.md",
+    getSectionInfo: () => null,
+  } as never);
+
+  expect(root.textContent).toBe("https://example.com/§bad§");
   expect(mathCalls).toEqual([]);
 });
 
