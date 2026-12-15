@@ -1,6 +1,12 @@
 import { finishRenderMath, renderMath } from "obsidian";
 import { maskCodeFences, maskInlineCode, maskMarkdownLinkDestinations } from "../snippets/matching";
-import { findSectionMath, sectionMathLiteral, sectionMathSource, type SectionMathRange } from "../sectionMath";
+import {
+  findSectionMath,
+  maskSectionMath,
+  sectionMathLiteral,
+  sectionMathSource,
+  type SectionMathRange,
+} from "../sectionMath";
 
 const MATH_TOKEN = /(?<!\\)\$\$[\s\S]+?(?<!\\)\$\$|(?<!\\)\$[^$\n]+?(?<!\\)\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g;
 
@@ -48,7 +54,7 @@ export function renderMixedText(parent: HTMLElement, source: string): void {
   let renderedMath = false;
   let cursor = 0;
 
-  for (const range of findSectionMath(source)) {
+  for (const range of findVisibleSectionMath(source)) {
     renderedMath = appendMixedText(parent, source.slice(cursor, range.from)) || renderedMath;
     renderedMath =
       appendMath(parent, range.source, range.display, sectionMathLiteral(range.source, range.display)) ||
@@ -102,14 +108,26 @@ export function maskDollarMath(text: string): string {
   return text.replace(MATH_TOKEN, (token) => token.replace(/[^\n]/g, " "));
 }
 
+/** Blank out fenced code, inline code and link targets, keeping offsets. */
+export function maskCodeAndLinkTargets(text: string): string {
+  return maskMarkdownLinkDestinations(maskInlineCode(maskCodeFences(text)));
+}
+
+function maskSectionMathInput(text: string): string {
+  return maskDollarMath(maskCodeAndLinkTargets(text));
+}
+
+/** Blank out visible section math, including code, link targets and dollar math. */
+export function maskVisibleSectionMath(text: string): string {
+  return maskSectionMath(maskSectionMathInput(text));
+}
+
 /**
- * Visible § math in Markdown source. Code spans, fenced code and ordinary
- * dollar math are blanked first so their section signs cannot pair.
+ * Visible § math in Markdown source. Code spans, fenced code, link targets and
+ * ordinary dollar math are blanked first so their section signs cannot pair.
  */
 export function findVisibleSectionMath(text: string): SectionMathRange[] {
-  const masked = maskDollarMath(
-    maskMarkdownLinkDestinations(maskInlineCode(maskCodeFences(text)))
-  );
+  const masked = maskSectionMathInput(text);
   return findSectionMath(masked).map((range) => ({ ...range, source: sectionMathSource(text, range) }));
 }
 

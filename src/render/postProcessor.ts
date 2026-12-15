@@ -4,7 +4,7 @@ import {
   appendText,
   findVisibleSectionMath,
   hasInlineCommand,
-  maskDollarMath,
+  maskVisibleSectionMath,
   renderMixedText,
 } from "./latexText";
 import {
@@ -15,12 +15,11 @@ import {
   type PositionedTheoremBlock,
 } from "./environments";
 import { createTheoremElement } from "./theorem";
-import { maskCodeFences, maskInlineCode } from "../snippets/matching";
+import { findLinkDisplayTextRanges } from "../snippets/matching";
 import { headingLevel, sectionTitleTail, SECTION_OPEN, SECTION_PATTERN } from "./latexBlocks";
 import {
   findSectionMath,
   findSoleDisplayBlock,
-  maskSectionMath,
   sectionMathLiteral,
   sectionSourceAt,
   type SectionMathRange,
@@ -227,7 +226,7 @@ function theoremBlocksFor(sourcePath: string, note: string): PositionedTheoremBl
 
   // Match the live-preview rule: code, $ math and § math do not contain
   // theorem environments that the reader can see. Masking keeps offsets.
-  const visible = maskSectionMath(maskDollarMath(maskInlineCode(maskCodeFences(note))));
+  const visible = maskVisibleSectionMath(note);
   const blocks = findTheoremBlocksWithLines(note).filter((block) => visible[block.from] === "\\");
   theoremBlockCache = { sourcePath, note, blocks };
   return blocks;
@@ -345,7 +344,7 @@ function processEscapedSectionSigns(root: HTMLElement): void {
 
 interface BlockTextRun {
   block: HTMLElement;
-  segments: Array<{ node: Text; start: number; end: number }>;
+  segments: Array<{ node: Text; start: number; end: number; inAnchor: boolean }>;
   text: string;
 }
 
@@ -384,6 +383,13 @@ function nearestBlock(node: Text, root: HTMLElement): HTMLElement {
   return root;
 }
 
+function isInsideAnchor(node: Text, root: HTMLElement): boolean {
+  for (let parent = node.parentElement; parent && parent !== root; parent = parent.parentElement) {
+    if (parent.tagName === "A") return true;
+  }
+  return false;
+}
+
 function collectBlockTextRuns(root: HTMLElement): BlockTextRun[] {
   const runs: BlockTextRun[] = [];
   let current: BlockTextRun | null = null;
@@ -397,10 +403,33 @@ function collectBlockTextRuns(root: HTMLElement): BlockTextRun[] {
     const value = node.nodeValue ?? "";
     const start = current.text.length;
     current.text += value;
-    current.segments.push({ node, start, end: current.text.length });
+    current.segments.push({
+      node,
+      start,
+      end: current.text.length,
+      inAnchor: isInsideAnchor(node, root),
+    });
   }
 
   return runs.filter((run) => run.text.includes("§"));
+}
+
+/** Decode common HTML entities that Markdown can turn into real characters. */
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    })
+    .replace(/&#(\d+);/g, (match, decimal: string) => {
+      const code = Number.parseInt(decimal, 10);
+      return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    });
 }
 
 /** Compare rendered math with source despite Markdown escapes and emphasis. */
@@ -408,36 +437,84 @@ function normalizeMathForMatch(value: string): string {
   return value.replace(/\\/g, "").replace(/[*_~]/g, "").replace(/\s+/g, " ").trim();
 }
 
-function sourceForRenderedRange(
-  sourceRanges: SectionMathRange[] | null,
-  cursor: { index: number },
-  rendered: SectionMathRange
-): string {
-  if (!sourceRanges) return rendered.source;
-  const wanted = normalizeMathForMatch(rendered.source);
-  for (let index = cursor.index; index < sourceRanges.length; index += 1) {
-    const candidate = sourceRanges[index];
-    if (candidate.display !== rendered.display) continue;
-    if (normalizeMathForMatch(candidate.source) !== wanted) continue;
-    cursor.index = index + 1;
+function normalizeMathWithEntities(value: string): string {
+  return normalizeMathForMatch(decodeHtmlEntities(value));
+}
+
+interface RenderedSectionMath {
+  run: BlockTextRun;
+  range: SectionMathRange;
+  inAnchor: boolean;
+  source: string | null;
+}
+
+function rangeIsInAnchor(run: BlockTextRun, range: SectionMathRange): boolean {
+  return run.segments.some(
+    (segment) => segment.inAnchor && segment.start < range.to && segment.end > range.from
+  );
+}
+
+function sameMath(candidate: SectionMathRange, rendered: SectionMathRange): boolean {
+  return (
+    candidate.display === rendered.display &&
+    normalizeMathWithEntities(candidate.source) === normalizeMathWithEntities(rendered.source)
+  );
+}
+
+/** Prefer source text unless only entity decoding made the rendered text match. */
+function sourceForMatchedRange(candidate: SectionMathRange, rendered: SectionMathRange): string {
+  if (normalizeMathForMatch(candidate.source) === normalizeMathForMatch(rendered.source)) {
     return candidate.source;
   }
   return rendered.source;
+}
+
+function assignSourceRanges(
+  rendered: RenderedSectionMath[],
+  sourceRanges: SectionMathRange[],
+  sourceText: string
+): void {
+  if (!rendered.length || !sourceRanges.length) return;
+  const displayRanges = findLinkDisplayTextRanges(sourceText);
+  let searchStart = 0;
+
+  for (const candidate of sourceRanges) {
+    const inLinkDisplay = displayRanges.some(
+      (display) => candidate.from >= display.from && candidate.to <= display.to
+    );
+
+    // Source math in a link label or wiki alias belongs inside an anchor. Normal
+    // prose math never does, so it cannot consume a wiki-link target's rendered
+    // text, even when both contain the same formula.
+    const findMatch = (requireAnchor: boolean): number => {
+      for (let index = searchStart; index < rendered.length; index += 1) {
+        const item = rendered[index];
+        if (item.inAnchor !== requireAnchor) continue;
+        if (sameMath(candidate, item.range)) return index;
+      }
+      return -1;
+    };
+
+    let matchIndex = -1;
+    if (inLinkDisplay) {
+      matchIndex = findMatch(true);
+      if (matchIndex === -1) matchIndex = findMatch(false);
+    } else {
+      matchIndex = findMatch(false);
+    }
+    if (matchIndex === -1) continue;
+
+    const matched = rendered[matchIndex];
+    matched.source = sourceForMatchedRange(candidate, matched.range);
+    searchStart = matchIndex + 1;
+  }
 }
 
 /**
  * Replace math in one block from a flat text view. A formula split by Markdown
  * formatting stays one unit, and inline elements fully inside it are removed.
  */
-function replaceBlockSectionMath(
-  run: BlockTextRun,
-  sourceRanges: SectionMathRange[] | null,
-  sourceCursor: { index: number }
-): void {
-  const ranges = findSectionMath(run.text).map((range) => ({
-    ...range,
-    source: sourceForRenderedRange(sourceRanges, sourceCursor, range),
-  }));
+function replaceBlockSectionMath(run: BlockTextRun, ranges: SectionMathRange[]): void {
   if (!ranges.length) return;
 
   const segments = new Map(run.segments.map((segment) => [segment.node, segment]));
@@ -491,12 +568,46 @@ function replaceBlockSectionMath(
 
 /**
  * Render inline §…§. Source ranges preserve LaTeX escapes and Markdown-split
- * formulas; without section source, the rendered text is used.
+ * formulas; without section source, rendered text outside link anchors is used.
  */
-function processSectionMathText(root: HTMLElement, sourceRanges: SectionMathRange[] | null): void {
-  const sourceCursor = { index: 0 };
-  for (const run of collectBlockTextRuns(root)) {
-    replaceBlockSectionMath(run, sourceRanges, sourceCursor);
+function processSectionMathText(
+  root: HTMLElement,
+  sourceRanges: SectionMathRange[] | null,
+  sourceText: string
+): void {
+  const runs = collectBlockTextRuns(root);
+  if (!runs.length) return;
+
+  const rendered: RenderedSectionMath[] = [];
+  for (const run of runs) {
+    for (const range of findSectionMath(run.text)) {
+      rendered.push({
+        run,
+        range,
+        inAnchor: rangeIsInAnchor(run, range),
+        source: null,
+      });
+    }
+  }
+
+  if (sourceRanges) {
+    assignSourceRanges(rendered, sourceRanges, sourceText);
+  } else {
+    for (const item of rendered) {
+      if (!item.inAnchor) item.source = item.range.source;
+    }
+  }
+
+  const rangesByRun = new Map<BlockTextRun, SectionMathRange[]>();
+  for (const item of rendered) {
+    if (item.source === null) continue;
+    const list = rangesByRun.get(item.run) ?? [];
+    list.push({ ...item.range, source: item.source });
+    rangesByRun.set(item.run, list);
+  }
+  for (const run of runs) {
+    const ranges = rangesByRun.get(run);
+    if (ranges) replaceBlockSectionMath(run, ranges);
   }
 }
 
@@ -519,10 +630,11 @@ export function createTexPostProcessor(_plugin: TeXNotesPlugin) {
     const info = sectionInfo(ctx, el);
     const displaySource = info ? (findSoleDisplayBlock(info.section)?.source ?? null) : null;
     const sourceRanges = info ? findVisibleSectionMath(info.section) : null;
+    const sourceText = info?.section ?? "";
 
     processSectionMathParagraphs(el, displaySource);
     if (isTexNote) processMathEnvironmentParagraphs(el);
-    processSectionMathText(el, sourceRanges);
+    processSectionMathText(el, sourceRanges, sourceText);
     if (isTexNote) {
       processSectionParagraphs(el);
       processTheoremSection(el, info);

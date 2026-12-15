@@ -1,16 +1,21 @@
 import { finishRenderMath, renderMath } from "obsidian";
 import type { TheoremBlock } from "./environments";
 import { MATH_ENVIRONMENT_SOURCE, mathEnvironmentSource } from "./environments";
-import { findDollarMathRanges, maskDollarMath, renderMixedText } from "./latexText";
-import { findSectionMath, maskSectionMath } from "../sectionMath";
-import { maskCodeFences, maskInlineCode } from "../snippets/matching";
+import {
+  findDollarMathRanges,
+  findVisibleSectionMath,
+  maskCodeAndLinkTargets,
+  maskVisibleSectionMath,
+  renderMixedText,
+} from "./latexText";
 
 const PARAGRAPH_BREAK = /\n[ \t\r]*\n+/g;
 
-/** Blank out math, including its newlines, for paragraph-boundary scanning. */
+/** Blank out all math, including its newlines, for paragraph-boundary scanning. */
 function maskForParagraphs(source: string): string {
-  const characters = source.split("");
-  for (const range of [...findDollarMathRanges(source), ...findSectionMath(source)]) {
+  const linkMasked = maskCodeAndLinkTargets(source);
+  const characters = linkMasked.split("");
+  for (const range of [...findDollarMathRanges(linkMasked), ...findVisibleSectionMath(source)]) {
     for (let index = range.from; index < range.to; index += 1) characters[index] = " ";
   }
   return characters.join("");
@@ -49,7 +54,7 @@ function renderBodyText(parent: HTMLElement, source: string): void {
 
 /** Display math environments are real blocks inside a theorem, not literal text. */
 function renderBody(parent: HTMLElement, source: string): void {
-  const masked = maskInlineCode(maskCodeFences(maskDollarMath(maskSectionMath(source))));
+  const masked = maskVisibleSectionMath(source);
   const environment = new RegExp(MATH_ENVIRONMENT_SOURCE, "g");
   let cursor = 0;
   let match: RegExpExecArray | null;

@@ -275,6 +275,117 @@ test("skips source ranges that are not rendered text", () => {
   expect(mathCalls).toEqual([{ source: "good\\,x", display: false }]);
 });
 
+test("renders the real formula when a wiki-link target has the same text", () => {
+  const note = "[[Note §x§]] and §x§.";
+  const root = element();
+  const p = element();
+  const link = document.createElement("a");
+  link.textContent = "Note §x§";
+  p.appendChild(link);
+  p.appendChild(document.createTextNode(" and §x§."));
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-wiki-duplicate.md",
+    getSectionInfo: () => ({ text: note, lineStart: 0, lineEnd: 0 }),
+  } as never);
+
+  expect(root.textContent).toBe("Note §x§ and [math:x].");
+  expect(mathCalls).toEqual([{ source: "x", display: false }]);
+});
+
+test("renders section math when Markdown decodes HTML entities", () => {
+  const note = "§a &amp; b§.";
+  const root = element();
+  root.appendChild(paragraph("§a & b§."));
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-entities.md",
+    getSectionInfo: () => ({ text: note, lineStart: 0, lineEnd: 0 }),
+  } as never);
+
+  expect(root.textContent).toBe("[math:a & b].");
+  expect(mathCalls).toEqual([{ source: "a & b", display: false }]);
+});
+
+test("renders section math in an inline link label from source", () => {
+  const note = "[§x§](https://example.com).";
+  const root = element();
+  const p = element();
+  const link = document.createElement("a");
+  link.textContent = "§x§";
+  p.appendChild(link);
+  p.appendChild(document.createTextNode("."));
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-link-label.md",
+    getSectionInfo: () => ({ text: note, lineStart: 0, lineEnd: 0 }),
+  } as never);
+
+  expect(root.textContent).toBe("[math:x].");
+  expect(mathCalls).toEqual([{ source: "x", display: false }]);
+});
+
+test("keeps wiki-link targets out of reading-view section math", () => {
+  const note = "[[Note §bad§]] and [[Note|§good\\,x§]].";
+  const root = element();
+  const p = element();
+  const targetLink = document.createElement("a");
+  targetLink.textContent = "Note §bad§";
+  const aliasLink = document.createElement("a");
+  aliasLink.textContent = "§good,x§";
+  p.appendChild(targetLink);
+  p.appendChild(document.createTextNode(" and "));
+  p.appendChild(aliasLink);
+  p.appendChild(document.createTextNode("."));
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-wiki.md",
+    getSectionInfo: () => ({ text: note, lineStart: 0, lineEnd: 0 }),
+  } as never);
+
+  expect(root.textContent).toBe("Note §bad§ and [math:good\\,x].");
+  expect(mathCalls).toEqual([{ source: "good\\,x", display: false }]);
+});
+
+test("keeps link targets out of theorem-body section math", () => {
+  mathCalls.length = 0;
+  const block = findSoleTheoremBlock(
+    "\\begin{theorem}\nSee [site][ref] and [[Note §bad§|alias]], then §good\\,x§.\n\n[ref]: https://example.com/§bad§\n\\end{theorem}"
+  )!;
+  const rendered = createTheoremElement(block, 1);
+
+  expect(rendered.textContent).toContain("[site][ref]");
+  expect(rendered.textContent).toContain("[[Note §bad§|alias]]");
+  expect(rendered.textContent).toContain("[ref]: https://example.com/§bad§");
+  expect(rendered.textContent).toContain("[math:good\\,x]");
+  expect(mathCalls).toEqual([{ source: "good\\,x", display: false }]);
+});
+
+test("does not render wiki-link targets without section info", () => {
+  const root = element();
+  const p = element();
+  const link = document.createElement("a");
+  link.textContent = "Note §bad§";
+  p.appendChild(link);
+  root.appendChild(p);
+  mathCalls.length = 0;
+
+  createTexPostProcessor({} as never)(root, {
+    sourcePath: "reading-section-fallback-wiki.md",
+    getSectionInfo: () => null,
+  } as never);
+
+  expect(root.textContent).toBe("Note §bad§");
+  expect(mathCalls).toEqual([]);
+});
+
 test("falls back to rendered text for inline section math without section info", () => {
   const root = element();
   root.appendChild(paragraph("Inline §x^2§ math."));

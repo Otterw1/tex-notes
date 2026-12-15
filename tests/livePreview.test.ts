@@ -112,6 +112,45 @@ test("does not decorate section math inside link URLs", () => {
   expect(ranges).toEqual([[start, start + "§good\\,x§".length]]);
 });
 
+test("does not decorate section math in reference definitions or wiki-link targets", () => {
+  const doc = [
+    "[site][ref] and [[Note §bad§]] and [link](https://example.com/a_(b)_§bad§)",
+    "",
+    "[ref]: https://example.com/§bad§",
+    "> [quoted]: https://example.com/§bad§",
+    "- [listed]: https://example.com/§bad§",
+    "",
+    "[[Note|§good\\,x§]]",
+    "",
+  ].join("\n");
+  const state = makeState(doc, "note.md");
+  const plugin = {
+    settings: { livePreviewLatex: true, renderTikz: false, invertTikzInDarkMode: false },
+    renderer: {},
+  } as never;
+
+  const ranges: Array<[number, number]> = [];
+  buildLivePreviewDecorations(state, plugin).between(0, doc.length, (from, to) => {
+    ranges.push([from, to]);
+  });
+  const needle = "§good\\,x§";
+  const start = doc.indexOf(needle);
+  expect(ranges).toEqual([[start, start + needle.length]]);
+});
+
+test("renders section math in mixed text without treating link targets as math", () => {
+  mathFinishes = 0;
+  const children: unknown[] = [];
+  const parent = {
+    appendChild: (child: unknown) => children.push(child),
+    append: (child: unknown) => children.push(child),
+  };
+
+  renderMixedText(parent as never, "[site][ref], [[Note §bad§]], and §good\\,x§");
+  expect(children).toEqual(["[site][ref], [[Note §bad§]], and ", {}]);
+  expect(mathFinishes).toBe(1);
+});
+
 test("a section sign in inline code does not hide later section math", () => {
   const doc = "`§` and §x§\n";
   const state = makeState(doc, "note.md");

@@ -11,9 +11,21 @@ export interface InlineToLatexOptions {
   resolveImagePath?: (target: string) => string | null;
 }
 
-import { findDisplayDelimiter, replaceSectionMath } from "../sectionMath";
+import { findDisplayDelimiter, replaceSectionMath, type SectionMathRange } from "../sectionMath";
 import { THEOREM_ENVIRONMENT_NAMES } from "../render/environments";
-import { replaceMarkdownLinkDestinations } from "../snippets/matching";
+import {
+  INLINE_LINK_DESTINATION_SOURCE,
+  replaceMarkdownLinkDestinations,
+} from "../snippets/matching";
+
+const INLINE_IMAGE = new RegExp(
+  String.raw`!\[([^\]]*)\]\((${INLINE_LINK_DESTINATION_SOURCE})(?:\s+"[^"]*")?\)`,
+  "g"
+);
+const INLINE_LINK = new RegExp(
+  String.raw`\[([^\]]+)\]\((${INLINE_LINK_DESTINATION_SOURCE})(?:\s+"[^"]*")?\)`,
+  "g"
+);
 
 export interface LatexDocumentOptions extends InlineToLatexOptions {
   documentClass?: string;
@@ -102,6 +114,23 @@ function escapeVerbatim(code: string): string {
     .replace(/~/g, "\\textasciitilde{}");
 }
 
+/** Convert section-sign math while sheltering link targets that contain §. */
+function replaceSectionMathOutsideLinks(
+  text: string,
+  convert: (range: SectionMathRange) => string
+): string {
+  const destinations: string[] = [];
+  const protectedText = replaceMarkdownLinkDestinations(text, (destination) => {
+    const token = `\u0001${destinations.length}\u0001`;
+    destinations.push(destination);
+    return token;
+  });
+  return replaceSectionMath(protectedText, convert).replace(
+    /\u0001(\d+)\u0001/g,
+    (_match, index: string) => destinations[Number(index)] ?? ""
+  );
+}
+
 /**
  * Convert inline Markdown to LaTeX. Math and code are protected first, then
  * text is escaped, then emphasis is applied, so inserted commands are never
@@ -127,37 +156,24 @@ export function inlineToLatex(input: string, options: InlineToLatexOptions = {})
     (match) => keep(match)
   );
 
-  // A link destination is a URL, not prose. Protect it from section-math
-  // conversion so § delimiters in an address cannot pair or become math.
-  const destinations: string[] = [];
-  text = replaceMarkdownLinkDestinations(text, (destination) => {
-    const token = `\u0001${destinations.length}\u0001`;
-    destinations.push(destination);
-    return token;
-  });
-
-  text = replaceSectionMath(text, (range) =>
+  // A link target is a URL or note path, not prose. Protect all link targets
+  // from section-math conversion so their delimiters cannot pair or become math.
+  text = replaceSectionMathOutsideLinks(text, (range) =>
     keep(range.display ? "$$" + range.source + "$$" : "$" + range.source + "$")
   );
-
-  text = text.replace(/\u0001(\d+)\u0001/g, (_match, index: string) => destinations[Number(index)] ?? "");
 
   // An escaped section sign is literal prose, not a delimiter.
   text = text.replace(/\\§/g, "§");
 
-  text = text.replace(
-    /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
-    (_match, alt: string, url: string) => {
-      if (/^(?:https?:)?\/\//i.test(url)) {
-        return keep(`\\href{${escapeUrl(url)}}{${escapeLatexText(alt || url)}}`);
-      }
-      return keep(`\\includegraphics[width=0.8\\linewidth]{${imageTarget(url, options)}}`);
+  text = text.replace(INLINE_IMAGE, (_match, alt: string, url: string) => {
+    if (/^(?:https?:)?\/\//i.test(url)) {
+      return keep(`\\href{${escapeUrl(url)}}{${escapeLatexText(alt || url)}}`);
     }
-  );
+    return keep(`\\includegraphics[width=0.8\\linewidth]{${imageTarget(url, options)}}`);
+  });
 
-  text = text.replace(
-    /\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
-    (_match, label: string, url: string) => keep(`\\href{${escapeUrl(url)}}{${escapeLatexText(label)}}`)
+  text = text.replace(INLINE_LINK, (_match, label: string, url: string) =>
+    keep(`\\href{${escapeUrl(url)}}{${escapeLatexText(label)}}`)
   );
 
   text = text.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_match, target: string, alias?: string) => {
@@ -173,7 +189,7 @@ export function inlineToLatex(input: string, options: InlineToLatexOptions = {})
   );
 
   text = text.replace(/<br\s*\/?>/gi, "\\\\");
-  text = text.replace(/<[^>]+>/g, "");
+  text = text.replace(/<(?!https?:\/\/|mailto:)[^>]+>/g, "");
 
   text = escapeLatexText(text);
 
@@ -587,7 +603,7 @@ export function markdownToLatex(markdown: string, options: LatexDocumentOptions 
 
         // Reading view and live preview render § math inside these blocks; the
         // exported source must do the same rather than leaving § delimiters.
-        const theoremSource = replaceSectionMath(collected.join("\n"), (range) =>
+        const theoremSource = replaceSectionMathOutsideLinks(collected.join("\n"), (range) =>
           range.display ? `$$${range.source}$$` : `$${range.source}$`
         );
         output.push(...theoremSource.split("\n"), "");
@@ -634,6 +650,16 @@ export function markdownToLatex(markdown: string, options: LatexDocumentOptions 
       closeLists();
       flushQuote();
       output.push(line.trim(), "");
+      continue;
+    }
+
+    // Keep each reference definition on its own line so its target stays a
+    // protected link target instead of being joined with paragraph text.
+    if (/^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<[^>\n]*>|\S)/.test(line)) {
+      flushParagraph();
+      closeLists();
+      flushQuote();
+      output.push(inline(line.trim()), "");
       continue;
     }
 

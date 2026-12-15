@@ -214,21 +214,73 @@ export function maskInlineCode(text: string): string {
     .join("\n");
 }
 
-const MARKDOWN_LINK_DESTINATION = /(!?\[[^\]]*\]\()([^)\s]+)(?=(?:\s+"[^"]*")?\))/g;
+export const INLINE_LINK_DESTINATION_SOURCE = String.raw`(?:[^\s()]|\([^\s()]*\))+`;
+const MARKDOWN_LINK_DESTINATION = new RegExp(
+  String.raw`(!?\[[^\]]*\]\()(${INLINE_LINK_DESTINATION_SOURCE})(?=(?:\s+"[^"]*")?\))`,
+  "g"
+);
+const REFERENCE_DEFINITION_DESTINATION = new RegExp(
+  String.raw`^((?:(?:[ \t]*>[ \t]?)|(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+))*(?: {0,3})\[[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?)(?:<([^>\n]*)>|([^\s\n]+))`,
+  "gm"
+);
+const WIKI_LINK_TARGET = /(!?\[\[)([^\]|\n]+)(?=\||\]\])/g;
 
-/** Replace the URL part of inline Markdown links and images. */
+/**
+ * Replace link targets: inline Markdown destinations, reference definitions and
+ * Obsidian wiki-link targets, including embeds. Wiki-link aliases are left
+ * intact because they are visible text, not targets.
+ */
 export function replaceMarkdownLinkDestinations(
   text: string,
   replace: (destination: string) => string
 ): string {
-  return text.replace(MARKDOWN_LINK_DESTINATION, (_match, prefix: string, destination: string) =>
-    `${prefix}${replace(destination)}`
+  const withInlineDestinations = text.replace(
+    MARKDOWN_LINK_DESTINATION,
+    (_match, prefix: string, destination: string) => `${prefix}${replace(destination)}`
+  );
+
+  const withReferenceDestinations = withInlineDestinations.replace(
+    REFERENCE_DEFINITION_DESTINATION,
+    (_match, prefix: string, angleDestination?: string, plainDestination?: string) => {
+      if (angleDestination !== undefined) return `${prefix}<${replace(angleDestination)}>`;
+      return `${prefix}${replace(plainDestination ?? "")}`;
+    }
+  );
+
+  return withReferenceDestinations.replace(
+    WIKI_LINK_TARGET,
+    (_match, prefix: string, target: string) => `${prefix}${replace(target)}`
   );
 }
 
-/** Blank out inline Markdown link and image destinations, keeping offsets. */
+/** Blank out link targets, keeping every offset. */
 export function maskMarkdownLinkDestinations(text: string): string {
   return replaceMarkdownLinkDestinations(text, (destination) => " ".repeat(destination.length));
+}
+
+export interface LinkDisplayTextRange {
+  from: number;
+  to: number;
+}
+
+/** Visible label and alias ranges of Markdown links and Obsidian wiki links. */
+export function findLinkDisplayTextRanges(text: string): LinkDisplayTextRange[] {
+  const ranges: LinkDisplayTextRange[] = [];
+  const markdownLabel = /!?\[([^\]\n]+)\](?=\(|\[)/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = markdownLabel.exec(text))) {
+    const open = match.index + match[0].indexOf("[");
+    ranges.push({ from: open + 1, to: open + 1 + match[1].length });
+  }
+
+  const wikiAlias = /!?\[\[[^\]|\n]+\|([^\]\n]+)\]\]/g;
+  while ((match = wikiAlias.exec(text))) {
+    const bar = match.index + match[0].indexOf("|");
+    ranges.push({ from: bar + 1, to: bar + 1 + match[1].length });
+  }
+
+  return ranges;
 }
 
 /**

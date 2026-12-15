@@ -97,7 +97,53 @@ describe("inline conversion", () => {
     expect(inlineToLatex("[site](https://example.com/§bad§) and §good\\,x§.")).toBe(
       "\\href{https://example.com/\\%C2\\%A7bad\\%C2\\%A7}{site} and $good\\,x$."
     );
+    expect(inlineToLatex("[site](https://example.com/a_(b)_§bad§)")).toBe(
+      "\\href{https://example.com/a\\_(b)\\_\\%C2\\%A7bad\\%C2\\%A7}{site}"
+    );
     expect(inlineToLatex("[§x§](https://example.com/a_b)")).toBe("\\href{https://example.com/a\\_b}{$x$}");
+  });
+
+  test("keeps reference-style link destinations out of section math", () => {
+    expect(inlineToLatex("[site][ref] and §good\\,x§.\n\n[ref]: https://example.com/§bad§")).toBe(
+      "[site][ref] and $good\\,x$.\n\n[ref]: https://example.com/§bad§"
+    );
+    expect(inlineToLatex("[site][ref]\n[ref]: https://example.com/§bad§")).toBe(
+      "[site][ref]\n[ref]: https://example.com/§bad§"
+    );
+    expect(inlineToLatex("[ref]: <https://example.com/§bad§>")).toBe(
+      "[ref]: <https://example.com/§bad§>"
+    );
+    expect(inlineToLatex("> [ref]: https://example.com/§bad§")).toBe(
+      "> [ref]: https://example.com/§bad§"
+    );
+    expect(inlineToLatex("- [ref]: https://example.com/§bad§")).toBe(
+      "- [ref]: https://example.com/§bad§"
+    );
+    const tex = markdownToLatex(
+      "[a]: https://example.com/§bad§\n[b]: https://example.com/§worse§\n\n§good\\,x§\n"
+    );
+    expect(tex).toContain("[a]: https://example.com/§bad§");
+    expect(tex).toContain("[b]: https://example.com/§worse§");
+    expect(tex).toContain("$good\\,x$");
+    expect(tex).not.toContain("$bad$");
+    expect(tex).not.toContain("$worse$");
+  });
+
+  test("keeps Obsidian wiki-link targets out of section math", () => {
+    expect(inlineToLatex("[[Note §bad§]] and §good\\,x§.")).toBe("Note §bad§ and $good\\,x$.");
+    expect(inlineToLatex("[[Note §bad§|§good\\,x§]]")).toBe("$good\\,x$");
+    expect(inlineToLatex("![[diagram-§bad§.png]]")).toBe(
+      "\\includegraphics[width=0.8\\linewidth]{diagram-\\%C2\\%A7bad\\%C2\\%A7.png}"
+    );
+  });
+
+  test("keeps link targets out of section math in theorem export", () => {
+    const tex = markdownToLatex(
+      "\\begin{theorem}\nSee [[Note §bad§]] and §good\\,x§.\n\n[ref]: https://example.com/§bad§\n\\end{theorem}\n"
+    );
+    expect(tex).toContain("See [[Note §bad§]] and $good\\,x$.");
+    expect(tex).toContain("[ref]: https://example.com/§bad§");
+    expect(tex).not.toContain("$bad$");
   });
 
   test("escapes lone special characters", () => {
