@@ -88,7 +88,7 @@ TeX Notes is not a LaTeX IDE. Several omissions are design choices, not unfinish
 - **No SyncTeX.** PDF compilation is one-way; there is no click-to-source from the PDF.
 - **No bibliography manager.** `latexmk` handles BibTeX when the document uses it.
 - **A conservative converter.** Uncommon Markdown extensions are left alone or flattened rather than guessed at. Raw LaTeX is the escape hatch.
-- **No outline integration.** `\section` is not a Markdown heading, so Obsidian's Outline, folding and heading links do not see it.
+- **No outline integration.** `\section` is not a Markdown heading, so Obsidian's Outline, folding and heading links do not see it. The **Go to section** command gives in-note navigation from the parsed headings, but it does not change this limit.
 
 These limits keep the implementation small enough to behave consistently across three rendering surfaces.
 
@@ -101,11 +101,12 @@ These limits keep the implementation small enough to behave consistently across 
 | Shortcut model, matching, expansion, tabstops | `src/snippets/` |
 | Section-sign math scanner | `src/sectionMath.ts` |
 | Section-command parsing | `src/render/latexBlocks.ts` |
+| Section heading discovery and jump | `src/notes/sectionNavigation.ts` |
 | Environment registry and theorem parsing | `src/render/environments.ts` |
 | Reading-view rendering | `src/render/postProcessor.ts`, `src/render/theorem.ts`, `src/render/latexText.ts` |
 | Live-preview decorations | `src/render/livePreview.ts` |
 | Markdown to LaTeX conversion | `src/tex/convert.ts` |
-| Export and compile workflow | `src/tex/exportService.ts` |
+| Export and compile workflow | `src/tex/exportService.ts`, `src/tex/exportFlow.ts` |
 | TeX process control | `src/tex/tools.ts` |
 | TikZ rendering and cache | `src/tex/tikzRenderer.ts` |
 | Modals and pickers | `src/ui/` |

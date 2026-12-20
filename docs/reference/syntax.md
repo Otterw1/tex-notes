@@ -105,7 +105,7 @@ Details:
 
 ### Outline limitation
 
-These are not Markdown headings in Obsidian's model. They do not appear in Obsidian's Outline pane, they are not foldable as headings, and `[[Note#Section]]` links do not resolve to them. Use Markdown headings (`#`, `##`) if you need Obsidian's own navigation. Export converts Markdown headings to `\section` and relatives.
+These are not Markdown headings in Obsidian's model. They do not appear in Obsidian's Outline pane, they are not foldable as headings, and `[[Note#Section]]` links do not resolve to them. Use **TeX Notes: Go to section** to jump between section commands inside a `.tex.md` note, or Markdown headings (`#`, `##`) if you need Obsidian's own navigation. Export converts Markdown headings to `\section` and relatives.
 
 ## Math environments
 

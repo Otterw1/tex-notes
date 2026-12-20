@@ -174,11 +174,13 @@ Raw LaTeX blocks are copied line for line. Braces and macros are not rewritten. 
 | --- | --- |
 | Export | `<basename>.tex` beside the note, or in **Output folder** |
 | Compile | Same `.tex`, plus `<basename>.pdf` in the same folder |
-| Existing file | Overwritten without confirmation |
+| Existing file | Replaced only after a confirmation |
 | Missing output folders | Created |
-| `.tex` note | Source used as-is; export refuses to overwrite the note itself |
+| `.tex` note | Source used as-is; export refuses to overwrite the note itself, and compile does not treat the note as an existing output file |
 
 `Waves.tex.md` becomes `Waves.tex`. The `.tex` suffix of the note is removed from the base name, so `Notes.tex` stays `Notes.tex`.
+
+If `<basename>.tex` or `<basename>.pdf` already exists, TeX Notes asks before it replaces the file. Compile asks once when both files exist. Cancel leaves the existing files unchanged and stops the compile.
 
 Vault images are resolved through Obsidian's link resolution and written as absolute paths, which lets compilation run from the note's folder even when output goes elsewhere. Paths containing spaces are quoted. If an image cannot be resolved, its link target is written as a relative path.
 

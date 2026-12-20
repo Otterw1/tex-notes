@@ -1,4 +1,5 @@
 import { App, Modal } from "obsidian";
+import { askForConfirmationWith, type ConfirmPrompt } from "./confirmFlow";
 
 export interface ConfirmOptions {
   title: string;
@@ -7,10 +8,12 @@ export interface ConfirmOptions {
   cancelText?: string;
   dangerous?: boolean;
   onConfirm: () => void | Promise<void>;
+  onCancel?: () => void;
 }
 
 export class ConfirmModal extends Modal {
   private readonly options: ConfirmOptions;
+  private confirmed = false;
 
   constructor(app: App, options: ConfirmOptions) {
     super(app);
@@ -29,6 +32,7 @@ export class ConfirmModal extends Modal {
         cls: "mod-warning",
         text: this.options.confirmText ?? "Delete",
       }).addEventListener("click", () => {
+        this.confirmed = true;
         void Promise.resolve(this.options.onConfirm())
           .catch((error) => console.error("TeX Notes: confirmation action failed", error))
           .finally(() => this.close());
@@ -38,6 +42,7 @@ export class ConfirmModal extends Modal {
         cls: "mod-cta",
         text: this.options.confirmText ?? "Confirm",
       }).addEventListener("click", () => {
+        this.confirmed = true;
         void Promise.resolve(this.options.onConfirm())
           .catch((error) => console.error("TeX Notes: confirmation action failed", error))
           .finally(() => this.close());
@@ -49,5 +54,13 @@ export class ConfirmModal extends Modal {
 
   onClose(): void {
     this.contentEl.empty();
+    if (!this.confirmed) this.options.onCancel?.();
   }
+}
+
+/** Open a confirmation modal and resolve to true only when the user confirms. */
+export function askForConfirmation(app: App, prompt: ConfirmPrompt): Promise<boolean> {
+  return askForConfirmationWith(({ onConfirm, onCancel }) => {
+    new ConfirmModal(app, { ...prompt, onConfirm, onCancel }).open();
+  });
 }

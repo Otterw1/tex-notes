@@ -67,7 +67,8 @@ export class HelpModal extends Modal {
       "Use “New TeX note (.tex.md)” from the ribbon or command palette. The filename ends in .tex.md, so Obsidian indexes and renders it as a normal Markdown note.",
       "Markdown headings, lists, links and $math$ all keep working. LaTeX section commands are shown as headings and LaTeX math environments are rendered in both reading view and live preview.",
       "Theorem, lemma, corollary, definition, example, proof and abstract environments render as labelled blocks. Add an optional [Title]; numbered environments share one counter, and proof ends with a QED mark. Blocks may span several paragraphs and contain display math environments.",
-      "To produce a real LaTeX file or PDF, use “Export note to .tex” or “Compile note to PDF”. The Markdown-to-LaTeX conversion runs locally.",
+      "Use “Go to section” to jump to any \\section, \\subsection or other section command in the note. It lists headings in source order and skips headings in code, math and theorem blocks.",
+      "To produce a real LaTeX file or PDF, use “Export note to .tex” or “Compile note to PDF”. The Markdown-to-LaTeX conversion runs locally. If an output file already exists, TeX Notes asks before it replaces the file; a .tex note compiled in place counts as the source, not an output.",
     ]);
 
     section(contentEl, "LaTeX in any Markdown note", [
@@ -87,6 +88,7 @@ export class HelpModal extends Modal {
     const list: Array<[string, string]> = [
       ["New TeX note (.tex.md)", "Create a note that Obsidian renders and LaTeX can compile."],
       ["Insert LaTeX shortcut", "Searchable palette of every enabled shortcut."],
+      ["Go to section", "Jump to a section heading in the current .tex.md note."],
       ["Create LaTeX shortcut from selection", "Turn any LaTeX into a reusable Tab trigger."],
       ["Export note to .tex", "Convert the current Markdown note into a standalone .tex document."],
       ["Compile note to PDF", "Export and run your local TeX compiler."],

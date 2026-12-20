@@ -1,9 +1,18 @@
-import { FileSystemAdapter, MarkdownView, Notice, normalizePath, TFile } from "obsidian";
+import { App, FileSystemAdapter, MarkdownView, Notice, normalizePath, TFile } from "obsidian";
 import type TeXNotesPlugin from "../main";
 import { LogModal } from "../ui/log";
+import { askForConfirmation } from "../ui/confirm";
 import { ensureFolder } from "../notes/folders";
 import { markdownToLatex } from "./convert";
 import { compilePdf } from "./tools";
+import {
+  runCompile,
+  runExport,
+  type CompileHost,
+  type CompileOutcome,
+  type ExportHost,
+  type OverwritePrompt,
+} from "./exportFlow";
 
 interface ActiveNote {
   file: TFile;
@@ -42,7 +51,6 @@ function outputPath(plugin: TeXNotesPlugin, file: TFile, extension: string): str
   return normalizePath(directory ? `${directory}/${name}` : name);
 }
 
-
 function absoluteVaultPath(plugin: TeXNotesPlugin, relative: string): string | null {
   try {
     const adapter = plugin.app.vault.adapter;
@@ -72,29 +80,94 @@ function texSource(plugin: TeXNotesPlugin, note: ActiveNote): string {
   });
 }
 
-function formatDuration(ms: number): string {
-  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+function confirmOverwrite(app: App, prompt: OverwritePrompt): Promise<boolean> {
+  return askForConfirmation(app, { ...prompt, dangerous: true });
+}
+
+function createExportHost(plugin: TeXNotesPlugin): ExportHost {
+  return {
+    exists: (path) => plugin.app.vault.adapter.exists(path),
+    confirmOverwrite: (prompt) => confirmOverwrite(plugin.app, prompt),
+    ensureFolder: (path) => ensureFolder(plugin, path),
+    writeText: (path, text) => plugin.app.vault.adapter.write(path, text),
+    notify: (message, timeout) => {
+      new Notice(message, timeout);
+    },
+  };
+}
+
+function createCompileHost(plugin: TeXNotesPlugin, note: ActiveNote): CompileHost {
+  return {
+    ...createExportHost(plugin),
+    writeBinary: (path, contents) => plugin.app.vault.adapter.writeBinary(path, contents),
+    compile: async (tex, texPath) => {
+      const progress = new Notice("Compiling PDF…", 0);
+      try {
+        const absoluteTex = absoluteVaultPath(plugin, texPath);
+        const noteFolder = note.file.parent?.path ?? "";
+        const absoluteNoteFolder = absoluteVaultPath(plugin, noteFolder === "/" ? "" : noteFolder);
+        const result = await compilePdf(
+          tex,
+          {
+            engine: plugin.settings.engine,
+            texBinFolder: plugin.settings.texBinFolder,
+            dvisvgmPath: plugin.settings.dvisvgmPath,
+          },
+          absoluteTex
+            ? { texPath: absoluteTex, workingDirectory: absoluteNoteFolder ?? undefined }
+            : {}
+        );
+        const outcome: CompileOutcome = {
+          ok: result.ok,
+          error: result.error,
+          log: result.log,
+          elapsedMs: result.elapsedMs,
+          pdf: result.pdf
+            ? (result.pdf.buffer.slice(
+                result.pdf.byteOffset,
+                result.pdf.byteOffset + result.pdf.byteLength
+              ) as ArrayBuffer)
+            : undefined,
+        };
+        return outcome;
+      } finally {
+        progress.hide();
+      }
+    },
+    showCompileFailure: (message, log) => {
+      new LogModal(plugin.app, {
+        title: "PDF compilation failed",
+        message,
+        log,
+      }).open();
+    },
+    shouldOpenPdf: () => plugin.settings.openPdfAfterCompile,
+    openPdf: async (path, sourcePath) => {
+      await plugin.app.workspace.openLinkText(path, sourcePath, true);
+    },
+  };
 }
 
 export async function exportNoteToTex(plugin: TeXNotesPlugin): Promise<void> {
   const note = await getActiveNote(plugin);
   if (!note) return;
 
+  let tex: string;
   try {
-    const tex = texSource(plugin, note);
-    const path = outputPath(plugin, note.file, ".tex");
-    if (note.file.extension === "tex" && path === note.file.path) {
-      new Notice("This note is already a .tex file.");
-      return;
-    }
-
-    const directory = outputDirectory(plugin, note.file);
-    if (directory) await ensureFolder(plugin, directory);
-    await plugin.app.vault.adapter.write(path, tex);
-    new Notice(`Exported ${noteBaseName(note.file)}.tex`, 6000);
+    tex = texSource(plugin, note);
   } catch (error) {
     new Notice(`Could not export the note: ${String(error)}`, 8000);
+    return;
   }
+
+  await runExport(createExportHost(plugin), {
+    notePath: note.file.path,
+    isTexSource: note.file.extension === "tex",
+    baseName: noteBaseName(note.file),
+    tex,
+    texPath: outputPath(plugin, note.file, ".tex"),
+    directory: outputDirectory(plugin, note.file),
+  });
 }
 
 export async function compileNoteToPdf(plugin: TeXNotesPlugin): Promise<void> {
@@ -109,63 +182,13 @@ export async function compileNoteToPdf(plugin: TeXNotesPlugin): Promise<void> {
     return;
   }
 
-  const texPath = outputPath(plugin, note.file, ".tex");
-  const pdfPath = outputPath(plugin, note.file, ".pdf");
-  const directory = outputDirectory(plugin, note.file);
-
-  try {
-    if (directory) await ensureFolder(plugin, directory);
-    await plugin.app.vault.adapter.write(texPath, tex);
-  } catch (error) {
-    new Notice(`Could not write the .tex file: ${String(error)}`, 8000);
-    return;
-  }
-
-  const progress = new Notice("Compiling PDF…", 0);
-  let result: Awaited<ReturnType<typeof compilePdf>> | null = null;
-  try {
-    const absoluteTex = absoluteVaultPath(plugin, texPath);
-    const noteFolder = note.file.parent?.path ?? "";
-    const absoluteNoteFolder = absoluteVaultPath(plugin, noteFolder === "/" ? "" : noteFolder);
-    result = await compilePdf(
-      tex,
-      {
-        engine: plugin.settings.engine,
-        texBinFolder: plugin.settings.texBinFolder,
-        dvisvgmPath: plugin.settings.dvisvgmPath,
-      },
-      absoluteTex
-        ? { texPath: absoluteTex, workingDirectory: absoluteNoteFolder ?? undefined }
-        : {}
-    );
-  } catch (error) {
-    new Notice(`The TeX compiler could not be started: ${String(error)}`, 8000);
-  } finally {
-    progress.hide();
-  }
-
-  if (!result || !result.ok || !result.pdf) {
-    new LogModal(plugin.app, {
-      title: "PDF compilation failed",
-      message: `${result?.error ?? "LaTeX failed."} The .tex file was written to ${texPath}, so you can inspect it and the log below.`,
-      log: result?.log ?? "",
-    }).open();
-    return;
-  }
-
-  try {
-    const buffer = result.pdf.buffer.slice(result.pdf.byteOffset, result.pdf.byteOffset + result.pdf.byteLength) as ArrayBuffer;
-    await plugin.app.vault.adapter.writeBinary(pdfPath, buffer);
-    new Notice(`Compiled ${noteBaseName(note.file)}.pdf in ${formatDuration(result.elapsedMs)}.`, 6000);
-
-    if (plugin.settings.openPdfAfterCompile) {
-      try {
-        await plugin.app.workspace.openLinkText(pdfPath, note.file.path, true);
-      } catch {
-        // The PDF is still on disk; opening it is a convenience.
-      }
-    }
-  } catch (error) {
-    new Notice(`The PDF was built but could not be saved: ${String(error)}`, 8000);
-  }
+  await runCompile(createCompileHost(plugin, note), {
+    notePath: note.file.path,
+    isTexSource: note.file.extension === "tex",
+    baseName: noteBaseName(note.file),
+    tex,
+    texPath: outputPath(plugin, note.file, ".tex"),
+    pdfPath: outputPath(plugin, note.file, ".pdf"),
+    directory: outputDirectory(plugin, note.file),
+  });
 }

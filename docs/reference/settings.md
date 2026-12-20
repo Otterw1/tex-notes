@@ -79,8 +79,8 @@ Reading-view rendering does not have its own switch. It is always on; **Live pre
 | **Extra preamble** | Empty | Text inserted into every exported document before `\begin{document}`, for packages and macros. It is not added to TikZ renders; use **TikZ preamble** for those. |
 | **Output folder** | Empty | Vault-relative folder for `.tex` and `.pdf`. Empty writes beside the note. Missing folders are created. |
 | **Open PDF after compiling** | On | Opens the generated PDF in Obsidian when it is inside the vault. |
-| **Export .tex** | — | Exports the current note, same as the command. |
-| **Compile PDF** | — | Compiles the current note, same as the command. |
+| **Export .tex** | — | Exports the current note, same as the command, including the overwrite confirmation. |
+| **Compile PDF** | — | Compiles the current note, same as the command, including the overwrite confirmation. |
 
 `pdflatex` export adds `fontenc` and `inputenc` automatically; `lualatex` and `xelatex` do not. The `geometry` package is skipped for `standalone`.
 

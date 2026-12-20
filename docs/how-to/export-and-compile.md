@@ -19,7 +19,7 @@ Both commands convert the Markdown source, not the rendered view. Notes are neve
    - with no **Output folder** set, `<name>.tex` is written beside the note;
    - with an output folder set, it is written there, with missing folders created.
 
-`Waves.tex.md` becomes `Waves.tex`. An existing file with the same path is overwritten without confirmation, so keep generated `.tex` files out of folders where you also store hand-written LaTeX.
+`Waves.tex.md` becomes `Waves.tex`. If the output file already exists, TeX Notes asks for confirmation before it replaces the file. Cancel to keep the existing file. Generated `.tex` files are build output, so keep them out of folders where you also store hand-written LaTeX.
 
 The generated file begins with:
 
@@ -37,6 +37,7 @@ Treat it as build output. Change the note, not the `.tex`.
 
 What happens:
 
+- If the output `.tex` or `.pdf` already exists, TeX Notes asks once before it replaces the files. If you cancel, nothing is written and LaTeX does not run.
 - The `.tex` file is written to the same path as an export.
 - LaTeX runs with the **note's folder** as the working directory, so `\input{…}`, `\bibliography{…}` and relative paths resolve the way they do for the note.
 - Auxiliary files (`.aux`, `.log`, `.out`, `.toc`) go to a temporary directory and are cleaned up afterwards.
@@ -110,7 +111,7 @@ TeX Notes can compile a plain `.tex` note without conversion:
 1. Enable **Open .tex files in the Markdown editor** and restart Obsidian, if you have not already. This registers the `.tex` extension with Obsidian's Markdown view.
 2. Open the `.tex` file and run **Compile note to PDF**.
 
-The source is compiled as-is. **Export note to .tex** does nothing when the output path would be the note itself; the notice says the note is already a `.tex` file.
+The source is compiled as-is. **Export note to .tex** does nothing when the output path would be the note itself; the notice says the note is already a `.tex` file. When you compile a `.tex` note, the note itself does not count as an existing output file; an existing `.pdf`, or a `.tex` in a different output folder, still asks for confirmation.
 
 ## What the converter does not cover
 

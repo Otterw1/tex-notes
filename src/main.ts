@@ -9,6 +9,7 @@ import { compileNoteToPdf, exportNoteToTex } from "./tex/exportService";
 import { registerTikzProcessors, TikzRenderer } from "./tex/tikzRenderer";
 import { HelpModal } from "./ui/help";
 import { openSnippetPicker } from "./ui/picker";
+import { openSectionPicker } from "./ui/sectionPicker";
 import { SnippetEditorModal } from "./ui/snippetEditor";
 
 export default class TeXNotesPlugin extends Plugin {
@@ -121,6 +122,14 @@ export default class TeXNotesPlugin extends Plugin {
       id: "insert-shortcut",
       name: "Insert LaTeX shortcut",
       callback: () => openSnippetPicker(this),
+    });
+
+    this.addCommand({
+      id: "go-to-section",
+      name: "Go to section",
+      callback: () => {
+        void openSectionPicker(this);
+      },
     });
 
     this.addCommand({

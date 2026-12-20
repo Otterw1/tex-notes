@@ -318,6 +318,22 @@ test("does not decorate theorem blocks outside .tex.md notes or inside code", ()
   expect(buildLivePreviewDecorations(quoted, plugin).size).toBe(0);
 });
 
+test("skips indented section commands that reading view treats as code", () => {
+  const doc = "    \\section{Code}\n\\section{Real}\n";
+  const state = makeState(doc, "note.tex.md");
+  const plugin = {
+    settings: { livePreviewLatex: true, renderTikz: false, invertTikzInDarkMode: false },
+    renderer: {},
+  } as never;
+
+  const ranges: Array<[number, number]> = [];
+  buildLivePreviewDecorations(state, plugin).between(0, doc.length, (from, to) => {
+    ranges.push([from, to]);
+  });
+  const start = doc.indexOf("\\section{Real}");
+  expect(ranges).toEqual([[start, start + "\\section{Real}".length]]);
+});
+
 test("does not decorate section-sign math inside a code fence", () => {
   const state = makeState("```md\n§x§\n```\n", "note.md");
   const plugin = {

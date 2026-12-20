@@ -192,6 +192,8 @@ The preamble includes TikZ and common libraries, plus `pgfplots`, `circuitikz`, 
 
 **Compile note to PDF** writes the `.tex` beside the note (or in the configured output folder), then compiles it with the note folder as the working directory so relative images, `\input` files and `.bib` files resolve. Build files go to a temporary directory; the PDF is copied into the vault and optionally opened. Compiler output is shown in a log modal on failure.
 
+If an output `.tex` or `.pdf` file already exists, TeX Notes asks for confirmation before it replaces the file. A `.tex` note compiled in place is the source, not an output file, so it is not counted.
+
 ### Requirements
 
 - Desktop Obsidian.
@@ -208,6 +210,7 @@ If the tools are not on `PATH`, set **TeX binary folder** and/or **dvisvgm path*
 | --- | --- |
 | New TeX note (.tex.md) | Create a note from the template. |
 | Insert LaTeX shortcut | Searchable palette of enabled shortcuts. |
+| Go to section | Jump to a section command in the current `.tex.md` note. |
 | Create LaTeX shortcut from selection | Turn the current selection into a shortcut. |
 | Export note to .tex | Convert the current note to a standalone LaTeX document. |
 | Compile note to PDF | Export and compile with local TeX. |

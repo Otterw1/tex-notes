@@ -12,11 +12,9 @@ import {
 } from "./environments";
 import { findVisibleSectionMath, renderMixedText } from "./latexText";
 import { createTheoremElement } from "./theorem";
-import { headingLevel, SECTION_PATTERN } from "./latexBlocks";
+import { findSectionHeadings } from "../notes/sectionNavigation";
 import { sectionMathLiteral } from "../sectionMath";
 import { svgDataUrl } from "../tex/tikzRenderer";
-
-const SECTION_LINE = new RegExp(SECTION_PATTERN.source, "gm");
 
 const MATH_ENVIRONMENT = new RegExp(MATH_ENVIRONMENT_SOURCE, "g");
 
@@ -193,18 +191,15 @@ export function buildLivePreviewDecorations(state: EditorState, plugin: TeXNotes
   const decorations: PendingDecoration[] = [];
 
   if (isTexNote && settings.livePreviewLatex) {
-    SECTION_LINE.lastIndex = 0;
-    let section: RegExpExecArray | null;
-    while ((section = SECTION_LINE.exec(doc))) {
-      const line = state.doc.lineAt(section.index);
+    for (const heading of findSectionHeadings(doc)) {
+      const line = state.doc.line(heading.line + 1);
       if (touchesSelection(state, line.from, line.to)) continue;
-      if (detectMode(doc, line.from) !== "text") continue;
 
       decorations.push({
         from: line.from,
         to: line.to,
         decoration: Decoration.replace({
-          widget: new HeadingWidget(section[2].trim(), headingLevel(section[1])),
+          widget: new HeadingWidget(heading.title, heading.level),
           block: true,
         }),
       });
